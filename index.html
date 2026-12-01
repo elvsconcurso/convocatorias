@@ -728,7 +728,7 @@
       const telHref = primerNumero.replace(/[^\d+]/g, '');
       const waNumero = normalizarNumeroWhatsApp(primerNumero);
       const mensajeWa = encodeURIComponent(
-        `Hola ${nombreDocente ? nombreDocente.split(',')[0].trim() : ''}, nos comunicamos desde Evaluación Docente — Escuela Sarmiento (UNT).`
+        `Hola ${nombreDocente ? nombreDocente.split(',')[0].trim() : ''}, nos comunicamos desde el Dpto. de Concursos Docente — Escuela y Liceo Vocacional Sarmiento (UNT).`
       );
       const waBtn = waNumero
         ? `<a href="https://wa.me/${encodeURIComponent(waNumero)}?text=${mensajeWa}" target="_blank" rel="noopener"
