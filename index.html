@@ -412,11 +412,28 @@
         <input type="text" id="filtro-texto" placeholder="Buscar por apellido, DNI, comprobante..."
           class="w-full text-xs px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white" />
 
-        <div id="bloque-filtro-materia" class="space-y-1.5">
-          <select id="filtro-materia"
-            class="w-full text-xs px-2.5 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white">
+        <!-- Búsqueda automática de materias / cargos sin desplegar una lista larga -->
+        <div id="bloque-filtro-materia" class="space-y-1.5 relative">
+          <div class="relative flex items-center">
+            <input type="text" id="busq-materia-auto" autocomplete="off"
+              placeholder="Buscar materia o cargo (escribí para filtrar)..."
+              onfocus="abrirSugerenciasMateria()"
+              oninput="filtrarSugerenciasMateria()"
+              class="w-full text-xs pl-2.5 pr-14 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white font-medium" />
+            <button type="button" id="btn-limpiar-materia" onclick="limpiarFiltroMateria()" title="Quitar filtro de materia"
+              class="hidden absolute right-7 text-slate-400 hover:text-red-600 text-xs font-bold px-1">✕</button>
+            <button type="button" id="btn-toggle-lista-materias" onclick="toggleListaCompletaMaterias()" title="Mostrar / ocultar lista completa de materias"
+              class="absolute right-1.5 text-slate-500 hover:text-blue-900 text-[11px] font-bold px-1.5 py-0.5 rounded hover:bg-slate-100">▾</button>
+          </div>
+
+          <!-- Select oculto/sincronizado para compatibilidad interna con el resto del código -->
+          <select id="filtro-materia" class="hidden">
             <option value="">Todas las materias / cargos</option>
           </select>
+
+          <div id="sugerencias-materia"
+            class="hidden absolute left-0 right-0 top-[38px] z-30 bg-white border border-slate-300 rounded-lg shadow-lg max-h-56 overflow-y-auto divide-y divide-slate-100">
+          </div>
 
           <button id="btn-abrir-asig-materia" type="button" onclick="abrirModalAsignacion('materia')"
             class="hidden w-full py-1.5 px-2.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
@@ -529,6 +546,7 @@
 
     let postulantes = [];
     let filtrados = [];
+    let materiasDisponiblesCache = [];
     let seleccionadoId = null;
     let docActivoKey = 'cv';
     let filtroNivelActivo = '';
@@ -545,6 +563,14 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function normalizarBusqueda(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .trim();
     }
 
     function extraerDriveFileId(valor) {
@@ -564,11 +590,10 @@
       let fechaPago = String(pago.fechaPago || '').trim();
       let comprobanteId = extraerDriveFileId(pago.comprobanteId);
 
-      // Respaldo por encabezados crudos si hiciera falta
       Object.keys(raw).forEach(k => {
         const val = String(raw[k] || '').trim();
         if (!val) return;
-        const l = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const l = k.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
         if (!nroComprobante && (l.includes('numero de comprobante') || l.includes('nro de comprobante') || l.includes('n° de comprobante') || l.includes('numero de operacion'))) {
           if (!/^https?:\/\//i.test(val)) nroComprobante = val;
         }
@@ -660,7 +685,7 @@
         <a href="${fullUrl}" target="_blank" rel="noopener" title="Clic para ver imagen en tamaño completo"
            class="relative group w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden border-2 border-blue-200 bg-slate-100 shrink-0 shadow-xs block">
           <img src="${thumbUrl}" alt="Foto de ${escapeHtml(p.nombre)}"
-               onerror="this.parentElement.outerHTML='<div class=\\'w-14 h-14 md:w-16 md:h-16 rounded-xl bg-blue-900 text-amber-300 font-extrabold text-base flex items-center justify-center shrink-0\\'>${escapeHtml(iniciales)}</div>'"
+               onerror="this.parentElement.outerHTML='<div class=\'w-14 h-14 md:w-16 md:h-16 rounded-xl bg-blue-900 text-amber-300 font-extrabold text-base flex items-center justify-center shrink-0\'>${escapeHtml(iniciales)}</div>'"
                class="w-full h-full object-cover group-hover:scale-105 transition" />
         </a>
       `;
@@ -676,25 +701,62 @@
       }
     }
 
-    function construirHtmlTelefono(rawTel) {
+    // Formatea número para enlace de WhatsApp (Argentina por defecto si no tiene código internacional)
+    function construirUrlWhatsApp(rawTel, nombreDocente) {
+      const texto = String(rawTel || '').trim();
+      if (!texto) return '';
+      const primerNumero = texto.split(/[\/,;]/)[0].trim();
+      let digitos = primerNumero.replace(/\D/g, '');
+      if (!digitos) return '';
+
+      // Quitar prefijo 0 inicial si lo tuviera
+      if (digitos.startsWith('0') && digitos.length >= 10) {
+        digitos = digitos.slice(1);
+      }
+      // Si tiene 10 dígitos (código de área + número local en Argentina, ej. 3815123456), anteponer 549
+      if (digitos.length === 10) {
+        digitos = '549' + digitos;
+      } else if (digitos.startsWith('54') && !digitos.startsWith('549') && digitos.length === 12) {
+        digitos = '549' + digitos.slice(2);
+      }
+
+      const saludo = nombreDocente
+        ? `Hola ${nombreDocente}, lo/la contactamos desde el Departamento de Concursos de la Escuela y Liceo Vocacional Sarmiento (UNT).`
+        : 'Hola, lo/la contactamos desde el Departamento de Concursos de la Escuela y Liceo Vocacional Sarmiento (UNT).';
+
+      return `https://wa.me/${digitos}?text=${encodeURIComponent(saludo)}`;
+    }
+
+    function construirHtmlTelefono(rawTel, nombreDocente) {
       const texto = String(rawTel || '').trim();
       if (!texto) return '<span class="text-slate-400">No informado</span>';
       const primerNumero = texto.split(/[\/,;]/)[0].trim();
       const telHref = primerNumero.replace(/[^\d+]/g, '');
-      if (!telHref) return `<span class="font-medium text-slate-700">${escapeHtml(texto)}</span>`;
-      return `
-        <a href="tel:${escapeHtml(telHref)}"
-           title="Llamar al ${escapeHtml(primerNumero)}"
-           class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 underline decoration-blue-300 hover:decoration-blue-700 transition">
-          <span>📞</span><span>${escapeHtml(texto)}</span>
-        </a>
-      `;
+      const waUrl = construirUrlWhatsApp(texto, nombreDocente);
+
+      const linkTel = telHref
+        ? `<a href="tel:${escapeHtml(telHref)}"
+              title="Llamar al ${escapeHtml(primerNumero)}"
+              class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 underline decoration-blue-300 hover:decoration-blue-700 transition min-w-0">
+             <span class="shrink-0">📞</span><span class="truncate">${escapeHtml(texto)}</span>
+           </a>`
+        : `<span class="font-medium text-slate-700">${escapeHtml(texto)}</span>`;
+
+      const btnWa = waUrl
+        ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer"
+              title="Iniciar chat en WhatsApp con ${escapeHtml(primerNumero)}"
+              class="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-2xs transition shrink-0">
+             <span>💬</span><span>WhatsApp</span>
+           </a>`
+        : '';
+
+      return `<div class="flex items-center gap-1.5 flex-wrap mt-0.5">${linkTel}${btnWa}</div>`;
     }
 
     function construirHtmlCorreo(rawEmail, nombreDocente) {
       const correo = String(rawEmail || '').trim();
       if (!correo) return '<span class="text-slate-400">No informado</span>';
-      const correoHref = correo.replace(/["<>\\s]/g, '');
+      const correoHref = correo.replace(/["<>\s]/g, '');
       const asunto = encodeURIComponent(`Escuela y Liceo Vocacional Sarmiento — Convocatoria Docente (${nombreDocente || ''})`);
       return `
         <a href="mailto:${escapeHtml(correoHref)}?subject=${asunto}"
@@ -711,7 +773,8 @@
         return '<p class="text-[11px] text-slate-400 italic">Aún no se registraron dictámenes ni observaciones.</p>';
       }
 
-      const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+      const lineas = texto.split('
+').map(l => l.trim()).filter(Boolean);
       const regexEntrada = /^\[(.+?)\s+-\s+(.+?)\s+-\s+(Pendiente|Evaluado|Observado)\]:\s*(.*)$/;
 
       return lineas.map(linea => {
@@ -877,6 +940,11 @@
       filtroNivelActivo = '';
       filtroEstadoActivo = '';
       document.getElementById('filtro-texto').value = '';
+      const inpMat = document.getElementById('busq-materia-auto');
+      if (inpMat) inpMat.value = '';
+      const btnLim = document.getElementById('btn-limpiar-materia');
+      if (btnLim) btnLim.classList.add('hidden');
+      cerrarSugerenciasMateria();
       cargarDatos(false);
     }
 
@@ -1162,7 +1230,10 @@
         const enlaces = json.enlaces || [];
         const textoCopiar = enlaces.length === 1
           ? enlaces[0].enlace
-          : enlaces.map(item => `${item.juradoNombre}:\n${item.enlace}`).join('\n\n');
+          : enlaces.map(item => `${item.juradoNombre}:
+${item.enlace}`).join('
+
+');
         copiarTextoPortapapeles(textoCopiar);
 
         const vigenciaMsg = sinLimite ? 'sin límite de vencimiento' : `vence ${json.expTexto} hs`;
@@ -1723,7 +1794,10 @@
 
     function poblarMaterias() {
       const select = document.getElementById('filtro-materia');
+      const inpBusq = document.getElementById('busq-materia-auto');
+      const btnLimpiar = document.getElementById('btn-limpiar-materia');
       const valorPrevio = select.value;
+
       const baseNivel = filtroNivelActivo
         ? postulantes.filter(p => p.nivel === filtroNivelActivo)
         : postulantes;
@@ -1731,18 +1805,132 @@
       const conteo = {};
       baseNivel.forEach(p => p.materias.forEach(m => { conteo[m] = (conteo[m] || 0) + 1; }));
 
+      materiasDisponiblesCache = Object.keys(conteo)
+        .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+        .map(nombre => ({ nombre, cantidad: conteo[nombre] }));
+
       select.innerHTML = `<option value="">Todas las materias / cargos (${baseNivel.length})</option>`;
-      Object.keys(conteo).sort().forEach(mat => {
+      materiasDisponiblesCache.forEach(item => {
         const opt = document.createElement('option');
-        opt.value = mat;
-        opt.textContent = `${mat} (${conteo[mat]})`;
+        opt.value = item.nombre;
+        opt.textContent = `${item.nombre} (${item.cantidad})`;
         select.appendChild(opt);
       });
 
       if (Object.keys(conteo).includes(valorPrevio)) {
         select.value = valorPrevio;
+        if (inpBusq) inpBusq.value = valorPrevio;
+        if (btnLimpiar) btnLimpiar.classList.remove('hidden');
+      } else {
+        select.value = '';
+        if (inpBusq) inpBusq.value = '';
+        if (btnLimpiar) btnLimpiar.classList.add('hidden');
       }
+
       actualizarBotonCompactoMateria();
+    }
+
+    function abrirSugerenciasMateria() {
+      renderSugerenciasMateria(false);
+    }
+
+    function filtrarSugerenciasMateria() {
+      const inpBusq = document.getElementById('busq-materia-auto');
+      const select = document.getElementById('filtro-materia');
+      const btnLimpiar = document.getElementById('btn-limpiar-materia');
+      const texto = inpBusq ? inpBusq.value : '';
+
+      if (btnLimpiar) {
+        if (texto.trim() || select.value) btnLimpiar.classList.remove('hidden');
+        else btnLimpiar.classList.add('hidden');
+      }
+
+      // Si el usuario borra o modifica el texto, limpiamos la selección exacta hasta elegir una
+      if (select.value && texto.trim() !== select.value) {
+        select.value = '';
+        actualizarBotonCompactoMateria();
+        aplicarFiltros();
+      }
+
+      renderSugerenciasMateria(false);
+    }
+
+    function toggleListaCompletaMaterias() {
+      const box = document.getElementById('sugerencias-materia');
+      if (!box) return;
+      if (!box.classList.contains('hidden')) {
+        cerrarSugerenciasMateria();
+      } else {
+        renderSugerenciasMateria(true);
+      }
+    }
+
+    function cerrarSugerenciasMateria() {
+      const box = document.getElementById('sugerencias-materia');
+      if (box) box.classList.add('hidden');
+    }
+
+    function renderSugerenciasMateria(mostrarTodas) {
+      const box = document.getElementById('sugerencias-materia');
+      const inpBusq = document.getElementById('busq-materia-auto');
+      const select = document.getElementById('filtro-materia');
+      if (!box) return;
+
+      const qNorm = normalizarBusqueda(inpBusq ? inpBusq.value : '');
+      const lista = (!qNorm || mostrarTodas)
+        ? materiasDisponiblesCache
+        : materiasDisponiblesCache.filter(m => normalizarBusqueda(m.nombre).includes(qNorm));
+
+      if (lista.length === 0) {
+        box.innerHTML = '<div class="px-3 py-2.5 text-[11px] text-slate-400 text-center">No se encontraron materias o cargos.</div>';
+        box.classList.remove('hidden');
+        return;
+      }
+
+      const opcionTodas = `
+        <button type="button" onclick="seleccionarMateriaAuto('')"
+          class="w-full text-left px-3 py-2 text-[11px] flex items-center justify-between gap-2 hover:bg-blue-50 transition ${!select.value ? 'bg-blue-50/70 font-bold text-blue-950' : 'text-slate-600 font-semibold'}">
+          <span>Todas las materias / cargos</span>
+          <span class="text-[10px] text-slate-400">Limpiar</span>
+        </button>
+      `;
+
+      const itemsHtml = lista.map(item => {
+        const activa = select.value === item.nombre;
+        return `
+          <button type="button" onclick="seleccionarMateriaAuto('${escapeHtml(item.nombre.replace(/'/g, '&#39;'))}')"
+            class="w-full text-left px-3 py-2 text-[11px] flex items-center justify-between gap-2 hover:bg-blue-50 transition ${activa ? 'bg-blue-100/80 font-bold text-blue-950' : 'text-slate-800'}">
+            <span class="leading-snug">${escapeHtml(item.nombre)}</span>
+            <span class="text-[10px] font-bold bg-slate-100 border border-slate-200 text-slate-700 px-1.5 py-0.5 rounded shrink-0">${item.cantidad}</span>
+          </button>
+        `;
+      }).join('');
+
+      box.innerHTML = opcionTodas + itemsHtml;
+      box.classList.remove('hidden');
+    }
+
+    function seleccionarMateriaAuto(nombreMateria) {
+      const select = document.getElementById('filtro-materia');
+      const inpBusq = document.getElementById('busq-materia-auto');
+      const btnLimpiar = document.getElementById('btn-limpiar-materia');
+
+      select.value = nombreMateria || '';
+      if (inpBusq) inpBusq.value = nombreMateria || '';
+      if (btnLimpiar) {
+        if (nombreMateria) btnLimpiar.classList.remove('hidden');
+        else btnLimpiar.classList.add('hidden');
+      }
+
+      cerrarSugerenciasMateria();
+      actualizarBotonCompactoMateria();
+      aplicarFiltros();
+    }
+
+    function limpiarFiltroMateria() {
+      seleccionarMateriaAuto('');
+      const inpBusq = document.getElementById('busq-materia-auto');
+      if (inpBusq) inpBusq.focus();
     }
 
     function aplicarFiltros() {
@@ -1753,7 +1941,10 @@
       }
 
       const q = document.getElementById('filtro-texto').value.toLowerCase().trim();
-      const materia = (!MODO_MATERIA) ? document.getElementById('filtro-materia').value : '';
+      const materiaExacta = (!MODO_MATERIA) ? document.getElementById('filtro-materia').value : '';
+      const materiaTexto = (!MODO_MATERIA && !materiaExacta)
+        ? normalizarBusqueda(document.getElementById('busq-materia-auto')?.value || '')
+        : '';
       const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
 
       const baseNivel = (!MODO_MATERIA && filtroNivelActivo)
@@ -1771,7 +1962,9 @@
           p.titulo.toLowerCase().includes(q) ||
           p.materiasRaw.toLowerCase().includes(q) ||
           (esAdmin && infoPago.nroComprobante.toLowerCase().includes(q));
-        const matchMateria = !materia || p.materias.includes(materia);
+        const matchMateria = materiaExacta
+          ? p.materias.includes(materiaExacta)
+          : (!materiaTexto || normalizarBusqueda(p.materiasRaw).includes(materiaTexto));
         const matchEstado = !filtroEstadoActivo || p.evaluacion.estado === filtroEstadoActivo;
         return matchTexto && matchMateria && matchEstado;
       });
@@ -1990,7 +2183,7 @@
         `;
       }
 
-      const htmlTelefono = construirHtmlTelefono(p.telefono);
+      const htmlTelefono = construirHtmlTelefono(p.telefono, p.nombre);
       const htmlCorreo = construirHtmlCorreo(p.email, p.nombre);
       const htmlHistorial = renderHistorialObservaciones(ev.obs);
       const evaluadorActualTxt = (MODO_INDIVIDUAL || MODO_MATERIA)
@@ -2042,7 +2235,7 @@
             <div><span class="text-slate-400 block text-[11px]">D.N.I.</span><span class="font-bold">${escapeHtml(p.dni)}</span></div>
             <div><span class="text-slate-400 block text-[11px]">Edad</span><span class="font-semibold">${p.edad ? escapeHtml(p.edad) + ' años' : '<span class="text-slate-400 font-normal">No informada</span>'}</span></div>
             <div class="sm:col-span-2"><span class="text-slate-400 block text-[11px]">Domicilio</span><span class="font-medium">${p.domicilio ? escapeHtml(p.domicilio) : '<span class="text-slate-400 font-normal">No informado</span>'}</span></div>
-            <div>
+            <div class="min-w-0">
               <span class="text-slate-400 block text-[11px]">Teléfono</span>
               ${htmlTelefono}
             </div>
@@ -2182,6 +2375,13 @@
 
     document.getElementById('filtro-texto').addEventListener('input', aplicarFiltros);
     document.getElementById('filtro-materia').addEventListener('change', aplicarFiltros);
+
+    document.addEventListener('click', function(e) {
+      const bloqueMat = document.getElementById('bloque-filtro-materia');
+      if (bloqueMat && !bloqueMat.contains(e.target)) {
+        cerrarSugerenciasMateria();
+      }
+    });
 
     document.querySelectorAll('.btn-filtro-estado').forEach(btn => {
       btn.addEventListener('click', () => {
