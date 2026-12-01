@@ -34,71 +34,75 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen lg:h-screen flex flex-col lg:overflow-hidden font-sans">
 
-  <!-- Barra Superior Institucional -->
-  <header class="bg-blue-950 text-white px-3 md:px-4 py-2 shadow-md flex flex-wrap items-center justify-between gap-2 md:gap-3 shrink-0">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <img id="img-escudo" src="./escudo.png" alt="Escudo Escuela Sarmiento"
-           onload="this.classList.remove('hidden'); document.getElementById('badge-unt').classList.add('hidden');"
-           onerror="cargarEscudoDesdeApi(this)"
-           class="hidden h-9 w-9 md:h-11 md:w-11 object-contain bg-white rounded-lg p-1 shadow-sm shrink-0" />
-      <div id="badge-unt" class="bg-amber-400 text-blue-950 font-extrabold px-2 py-1 rounded text-xs md:text-sm shrink-0">
-        UNT
-      </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <h1 class="text-xs sm:text-sm md:text-base font-bold leading-tight truncate">
-            Escuela y Liceo Vocacional Sarmiento — Evaluación Docente
-          </h1>
-          <!-- Controles de Coordinación (se muestran SOLO tras validar la clave) -->
-          <div id="controles-periodo-header" class="hidden items-center gap-1 flex-wrap">
-            <select id="select-periodo-header" onchange="cambiarPeriodoDesdeHeader(this.value)"
-              class="bg-amber-400 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded cursor-pointer border border-amber-300 focus:outline-none max-w-[170px]">
-            </select>
-            <button onclick="abrirModalNuevoPeriodo()" title="Vincular nueva planilla de inscripción de Drive"
-              class="bg-emerald-500 hover:bg-emerald-400 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
-              + Nuevo
-            </button>
-            <button onclick="abrirModalJurados()" title="Gestionar base de datos de jurados evaluadores y recordatorios"
-              class="bg-sky-300 hover:bg-sky-200 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
-              👥 Jurados
-            </button>
-            <button onclick="abrirModalAsignacion('materia')" title="Asignar y enviar enlaces a jurados"
-              class="bg-white hover:bg-blue-100 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
-              🔗 Enlaces
-            </button>
-          </div>
+  <!-- Barra Superior Institucional (con fila fija para los niveles debajo del escudo) -->
+  <header class="bg-blue-950 text-white px-3 md:px-4 py-2 shadow-md flex flex-col gap-2 shrink-0">
+    <div class="flex flex-wrap items-center justify-between gap-2 md:gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="img-escudo" src="./escudo.png" alt="Escudo Escuela Sarmiento"
+             onload="this.classList.remove('hidden'); document.getElementById('badge-unt').classList.add('hidden');"
+             onerror="cargarEscudoDesdeApi(this)"
+             class="hidden h-9 w-9 md:h-11 md:w-11 object-contain bg-white rounded-lg p-1 shadow-sm shrink-0" />
+        <div id="badge-unt" class="bg-amber-400 text-blue-950 font-extrabold px-2 py-1 rounded text-xs md:text-sm shrink-0">
+          UNT
         </div>
-        <p class="text-[11px] md:text-xs text-blue-200 truncate" id="subtitulo-convocatoria">Iniciando sistema...</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <h1 class="text-xs sm:text-sm md:text-base font-bold leading-tight truncate">
+              Escuela y Liceo Vocacional Sarmiento — Evaluación Docente
+            </h1>
+            <!-- Controles de Coordinación (se muestran SOLO tras validar la clave) -->
+            <div id="controles-periodo-header" class="hidden items-center gap-1 flex-wrap">
+              <select id="select-periodo-header" onchange="cambiarPeriodoDesdeHeader(this.value)"
+                class="bg-amber-400 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded cursor-pointer border border-amber-300 focus:outline-none max-w-[170px]">
+              </select>
+              <button onclick="abrirModalNuevoPeriodo()" title="Vincular nueva planilla de inscripción de Drive"
+                class="bg-emerald-500 hover:bg-emerald-400 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
+                + Nuevo
+              </button>
+              <button onclick="abrirModalJurados()" title="Gestionar base de datos de jurados evaluadores y recordatorios"
+                class="bg-sky-300 hover:bg-sky-200 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
+                👥 Jurados
+              </button>
+              <button onclick="abrirModalAsignacion('materia')" title="Asignar y enviar enlaces a jurados"
+                class="bg-white hover:bg-blue-100 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
+                🔗 Enlaces
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] md:text-xs text-blue-200 truncate" id="subtitulo-convocatoria">Iniciando sistema...</p>
+        </div>
+      </div>
+
+      <!-- Contadores, Vigencia y Botón Actualizar -->
+      <div class="flex items-center gap-1.5 md:gap-2 text-[11px] md:text-xs flex-wrap">
+        <span id="badge-modo-restringido" class="hidden bg-amber-400 text-blue-950 font-bold px-2.5 py-0.5 rounded-full text-[11px] max-w-[260px] sm:max-w-xs truncate">
+          Evaluación Asignada
+        </span>
+        <span id="badge-vigencia-jurado" class="hidden bg-emerald-900/80 border border-emerald-500 text-emerald-100 font-semibold px-2.5 py-0.5 rounded-full text-[11px]">
+        </span>
+        <div id="stats-generales" class="hidden items-center gap-1.5">
+          <span class="bg-emerald-900/70 border border-emerald-600 text-emerald-200 px-2 py-0.5 md:px-2.5 md:py-1 rounded-full">
+            Eval: <strong id="stat-evaluados">0</strong>
+          </span>
+          <span class="bg-amber-900/70 border border-amber-500 text-amber-200 px-2 py-0.5 md:px-2.5 md:py-1 rounded-full">
+            Obs: <strong id="stat-observados">0</strong>
+          </span>
+          <span class="hidden sm:inline-block bg-slate-800 border border-slate-600 text-slate-200 px-2.5 py-1 rounded-full">
+            Pend: <strong id="stat-pendientes">0</strong>
+          </span>
+        </div>
+        <button onclick="cargarDatos(true)" id="btn-actualizar"
+          class="hidden bg-blue-700 hover:bg-blue-600 border border-blue-500 px-2.5 py-1 rounded text-xs font-semibold transition items-center gap-1 shrink-0"
+          title="Sincronizar inscripciones">
+          ↻ <span class="hidden sm:inline">Actualizar</span>
+        </button>
       </div>
     </div>
 
-    <!-- Selector Dinámico de Nivel (solo Coordinación) -->
-    <div class="hidden items-center bg-blue-900/90 p-1 rounded-lg border border-blue-700 gap-1 overflow-x-auto max-w-full order-3 lg:order-2" id="tabs-nivel">
-    </div>
-
-    <!-- Contadores, Vigencia y Botón Actualizar -->
-    <div class="flex items-center gap-1.5 md:gap-2 text-[11px] md:text-xs order-2 lg:order-3 flex-wrap">
-      <span id="badge-modo-restringido" class="hidden bg-amber-400 text-blue-950 font-bold px-2.5 py-0.5 rounded-full text-[11px] max-w-[260px] sm:max-w-xs truncate">
-        Evaluación Asignada
-      </span>
-      <span id="badge-vigencia-jurado" class="hidden bg-emerald-900/80 border border-emerald-500 text-emerald-100 font-semibold px-2.5 py-0.5 rounded-full text-[11px]">
-      </span>
-      <div id="stats-generales" class="hidden items-center gap-1.5">
-        <span class="bg-emerald-900/70 border border-emerald-600 text-emerald-200 px-2 py-0.5 md:px-2.5 md:py-1 rounded-full">
-          Eval: <strong id="stat-evaluados">0</strong>
-        </span>
-        <span class="bg-amber-900/70 border border-amber-500 text-amber-200 px-2 py-0.5 md:px-2.5 md:py-1 rounded-full">
-          Obs: <strong id="stat-observados">0</strong>
-        </span>
-        <span class="hidden sm:inline-block bg-slate-800 border border-slate-600 text-slate-200 px-2.5 py-1 rounded-full">
-          Pend: <strong id="stat-pendientes">0</strong>
-        </span>
+    <!-- Selector Dinámico de Nivel fijo debajo del escudo (solo Coordinación) -->
+    <div id="fila-tabs-nivel" class="hidden items-center justify-start">
+      <div class="inline-flex items-center bg-blue-900/90 p-1 rounded-lg border border-blue-700 gap-1 overflow-x-auto max-w-full" id="tabs-nivel">
       </div>
-      <button onclick="cargarDatos(true)" id="btn-actualizar"
-        class="hidden bg-blue-700 hover:bg-blue-600 border border-blue-500 px-2.5 py-1 rounded text-xs font-semibold transition items-center gap-1 shrink-0"
-        title="Sincronizar inscripciones">
-        ↻ <span class="hidden sm:inline">Actualizar</span>
-      </button>
     </div>
   </header>
 
@@ -111,7 +115,7 @@
       </button>
       <button id="mob-tab-ficha" onclick="cambiarVistaMovil('ficha')"
         class="flex-1 py-2.5 px-2 text-center transition border-b-2 border-transparent text-slate-600">
-        👤 Ficha y Pago
+        👤 Ficha y Dictamen
       </button>
       <button id="mob-tab-visor" onclick="cambiarVistaMovil('visor')"
         class="flex-1 py-2.5 px-2 text-center transition border-b-2 border-transparent text-slate-600">
@@ -310,22 +314,12 @@
       </div>
 
       <div class="space-y-3 text-xs">
-        <!-- Objetivo: Materia / Cargo con búsqueda predictiva en vivo -->
-        <div id="bloque-unif-materia" class="space-y-1 relative">
+        <!-- Objetivo: Materia / Cargo -->
+        <div id="bloque-unif-materia" class="space-y-1">
           <label class="font-bold text-slate-700 block">Materia o Cargo a evaluar *</label>
-          <div class="relative">
-            <input type="text" id="unif-busq-materia" autocomplete="off"
-              placeholder="Escribí el nombre de la materia o cargo..."
-              oninput="filtrarSugerenciasMateriaModal()"
-              onfocus="filtrarSugerenciasMateriaModal()"
-              class="w-full px-3 py-2 pr-7 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600" />
-            <button type="button" id="btn-limpiar-mat-modal" onclick="limpiarMateriaModal()"
-              class="hidden absolute right-2 top-2 text-slate-400 hover:text-slate-700 font-bold text-xs">✕</button>
-          </div>
-          <input type="hidden" id="unif-select-materia" value="" />
-          <div id="unif-lista-sugerencias-materia"
-            class="hidden max-h-40 overflow-y-auto border border-slate-300 rounded-lg bg-white shadow-lg divide-y divide-slate-100">
-          </div>
+          <select id="unif-select-materia"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </select>
         </div>
 
         <!-- Objetivo: Postulante Individual -->
@@ -370,20 +364,20 @@
           </div>
         </div>
 
-        <!-- Plazo Reglamentario / Opción Sin Límite -->
+        <!-- Plazo Reglamentario con Opción Permanente -->
         <div class="bg-amber-50/70 border border-amber-200 rounded-lg px-3 py-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div>
               <span class="font-bold text-amber-950 block">Vigencia reglamentaria (días)</span>
-              <span id="sub-plazo-unif" class="text-[11px] text-amber-800">Plazo estándar: 10 días corridos desde el envío.</span>
+              <span id="desc-plazo-unif" class="text-[11px] text-amber-800">Plazo estándar: 10 días corridos desde el envío.</span>
             </div>
             <input type="number" id="inp-dias-unif" value="10" min="1" max="365"
-              class="w-20 px-2.5 py-1.5 border border-amber-300 rounded-lg bg-white font-extrabold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200" />
+              class="w-20 px-2.5 py-1.5 border border-amber-300 rounded-lg bg-white font-extrabold text-center text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-slate-200 disabled:text-slate-400" />
           </div>
-          <label class="flex items-center gap-2 pt-1 border-t border-amber-200/70 cursor-pointer text-[11px] font-bold text-amber-950">
-            <input type="checkbox" id="chk-sin-limite-unif" onchange="toggleSinLimiteEnlace()"
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none pt-1 border-t border-amber-200/70 w-full">
+            <input type="checkbox" id="chk-sin-limite-unif" onchange="toggleSinLimiteUnif()"
               class="rounded border-amber-400 text-blue-900 focus:ring-blue-600 cursor-pointer" />
-            <span>♾️ Sin límite (enlace permanente sin período de vigencia)</span>
+            <span class="font-bold text-blue-950 text-[11px]">♾️ Sin límite (Enlace permanente sin fecha de vencimiento)</span>
           </label>
         </div>
 
@@ -415,25 +409,14 @@
     <!-- COLUMNA 1: Padrón y Filtros -->
     <section id="col-padron" class="lg:col-span-3 bg-white border-r border-slate-200 flex flex-col lg:h-full lg:overflow-hidden">
       <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
-        <input type="text" id="filtro-texto" placeholder="Buscar por apellido, DNI, N° operación..."
+        <input type="text" id="filtro-texto" placeholder="Buscar por apellido, DNI, comprobante..."
           class="w-full text-xs px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white" />
 
-        <!-- Búsqueda predictiva por materia o cargo -->
-        <div id="bloque-filtro-materia" class="space-y-1.5 relative">
-          <div class="relative">
-            <input type="text" id="busq-filtro-materia" autocomplete="off"
-              placeholder="Filtrar materia o cargo (escribí para buscar)..."
-              oninput="filtrarSugerenciasMateriaPadron()"
-              onfocus="filtrarSugerenciasMateriaPadron()"
-              class="w-full text-xs px-2.5 py-2 pr-7 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white" />
-            <button type="button" id="btn-limpiar-filtro-materia" onclick="limpiarFiltroMateria()"
-              title="Quitar filtro de materia"
-              class="hidden absolute right-2 top-2 text-slate-400 hover:text-slate-700 font-bold text-xs">✕</button>
-          </div>
-          <input type="hidden" id="filtro-materia" value="" />
-          <div id="lista-sugerencias-materia"
-            class="hidden absolute left-0 right-0 z-20 mt-0.5 max-h-48 overflow-y-auto border border-slate-300 rounded-md bg-white shadow-lg divide-y divide-slate-100">
-          </div>
+        <div id="bloque-filtro-materia" class="space-y-1.5">
+          <select id="filtro-materia"
+            class="w-full text-xs px-2.5 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white">
+            <option value="">Todas las materias / cargos</option>
+          </select>
 
           <button id="btn-abrir-asig-materia" type="button" onclick="abrirModalAsignacion('materia')"
             class="hidden w-full py-1.5 px-2.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
@@ -457,7 +440,7 @@
       <div id="lista-postulantes" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
     </section>
 
-    <!-- COLUMNA 2: Ficha del Docente, Datos de Pago y Evaluación -->
+    <!-- COLUMNA 2: Ficha del Docente y Evaluación -->
     <section id="col-ficha" class="lg:col-span-4 bg-white border-r border-slate-200 flex flex-col lg:h-full lg:overflow-hidden">
       <div id="barra-navegacion" class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5">
@@ -484,7 +467,7 @@
       <div id="detalle-postulante" class="flex-1 lg:overflow-y-auto p-3.5 md:p-4 space-y-3.5"></div>
     </section>
 
-    <!-- COLUMNA 3: Visor PDF de Documentación Probatoria y Comprobante de Pago -->
+    <!-- COLUMNA 3: Visor PDF de Documentación Probatoria -->
     <section id="panel-visor" class="lg:col-span-5 bg-slate-800 flex flex-col min-h-[calc(100vh-96px)] lg:min-h-0 lg:h-full lg:overflow-hidden">
       <div class="bg-slate-900 px-2 pt-2 border-b border-slate-700 flex flex-wrap items-center justify-between gap-1 shrink-0">
         <div id="tabs-documentos" class="flex flex-wrap gap-1"></div>
@@ -526,7 +509,6 @@
 
     const MODO_INDIVIDUAL = Boolean(PARAM_P && PARAM_T);
     const MODO_MATERIA = Boolean(!MODO_INDIVIDUAL && PARAM_M && PARAM_T);
-    const ES_VISTA_JURADO = MODO_INDIVIDUAL || MODO_MATERIA;
 
     const NIVEL_BADGE = {
       Primario: 'bg-sky-100 text-sky-800 border-sky-300',
@@ -544,7 +526,6 @@
     let juradosSeleccionados = new Set();
     let modoAsignacionUnificada = 'materia';
     let mostrarTodosJurados = false;
-    let materiasDisponiblesNivel = [];
 
     let postulantes = [];
     let filtrados = [];
@@ -566,225 +547,162 @@
         .replace(/'/g, '&#39;');
     }
 
-    async function fetchConTimeout(url, options, timeoutMs) {
-      const controller = new AbortController();
-      const idTimer = setTimeout(() => controller.abort(), timeoutMs || 45000);
-      try {
-        return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
-      } finally {
-        clearTimeout(idTimer);
+    function extraerDriveFileId(valor) {
+      const txt = String(valor || '').trim();
+      if (!txt) return '';
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(txt)) return txt;
+      const m = txt.match(/[-\w]{25,}/);
+      return m ? m[0] : '';
+    }
+
+    function obtenerDatosPago(p) {
+      const pago = (p && p.pago && typeof p.pago === 'object') ? p.pago : {};
+      const raw = (p && p.raw && typeof p.raw === 'object') ? p.raw : {};
+
+      let nroComprobante = String(pago.nroComprobante || '').trim();
+      let monto = String(pago.monto || '').trim();
+      let fechaPago = String(pago.fechaPago || '').trim();
+      let comprobanteId = extraerDriveFileId(pago.comprobanteId);
+
+      // Respaldo por encabezados crudos si hiciera falta
+      Object.keys(raw).forEach(k => {
+        const val = String(raw[k] || '').trim();
+        if (!val) return;
+        const l = k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (!nroComprobante && (l.includes('numero de comprobante') || l.includes('nro de comprobante') || l.includes('n° de comprobante') || l.includes('numero de operacion'))) {
+          if (!/^https?:\/\//i.test(val)) nroComprobante = val;
+        }
+        if (!monto && (l.includes('monto') || l.includes('importe') || l.includes('arancel')) && !l.includes('comprobante') && !l.includes('fecha')) {
+          if (!/^https?:\/\//i.test(val)) monto = val;
+        }
+        if (!fechaPago && (l.includes('fecha de pago') || l.includes('fecha de transferencia') || l.includes('fecha de deposito'))) {
+          if (!/^https?:\/\//i.test(val)) fechaPago = val;
+        }
+        if (!comprobanteId && l.includes('comprobante') && /drive\.google\.com|docs\.google\.com/i.test(val)) {
+          comprobanteId = extraerDriveFileId(val);
+        }
+      });
+
+      if (!comprobanteId && Array.isArray(p && p.docs)) {
+        const docComp = p.docs.find(d => d.key === 'comprobante_pago' && d.fileId);
+        if (docComp) comprobanteId = docComp.fileId;
       }
+
+      return {
+        nroComprobante,
+        monto,
+        fechaPago,
+        comprobanteId,
+        tieneInfo: Boolean(nroComprobante || monto || fechaPago || comprobanteId)
+      };
     }
 
-    function extraerDriveFileId(raw) {
-      const val = String(raw || '').trim();
-      if (!val) return '';
-      const m1 = val.match(/\/file\/d\/([a-zA-Z0-9_-]{15,})/);
-      if (m1) return m1[1];
-      const m2 = val.match(/[?&]id=([a-zA-Z0-9_-]{15,})/);
-      if (m2) return m2[1];
-      if (/^[a-zA-Z0-9_-]{15,}$/.test(val)) return val;
-      return '';
+    function obtenerDocsVisibles(p) {
+      if (!p) return [];
+      const esJurado = MODO_INDIVIDUAL || MODO_MATERIA;
+      const baseDocs = Array.isArray(p.docs) ? p.docs.slice() : [];
+
+      if (esJurado) {
+        return baseDocs.filter(d => d.key !== 'comprobante_pago');
+      }
+
+      const infoPago = obtenerDatosPago(p);
+      const idxComp = baseDocs.findIndex(d => d.key === 'comprobante_pago');
+      if (idxComp >= 0) {
+        if (!baseDocs[idxComp].fileId && infoPago.comprobanteId) {
+          baseDocs[idxComp] = Object.assign({}, baseDocs[idxComp], { fileId: infoPago.comprobanteId });
+        }
+      } else if (infoPago.comprobanteId) {
+        baseDocs.push({
+          key: 'comprobante_pago',
+          label: 'Comprobante de Pago',
+          fileId: infoPago.comprobanteId
+        });
+      }
+
+      return baseDocs;
     }
 
-    function construirHtmlTelefono(telRaw) {
-      const tel = String(telRaw || '').trim();
-      if (!tel) return '<span class="text-slate-400 font-normal">No informado</span>';
-      const limpio = tel.replace(/[^\d+]/g, '');
-      if (!limpio) return `<span class="font-semibold text-slate-800">${escapeHtml(tel)}</span>`;
-      const waNum = limpio.startsWith('+')
-        ? limpio.slice(1)
-        : (limpio.startsWith('54') ? limpio : '549' + limpio.replace(/^0+/, ''));
-      return `
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <a href="tel:${escapeHtml(limpio)}" class="font-semibold text-blue-700 hover:underline">${escapeHtml(tel)}</a>
-          <a href="https://wa.me/${escapeHtml(waNum)}" target="_blank" rel="noopener"
-             class="text-[10px] bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 px-1.5 py-0.2 rounded font-bold">
-            WhatsApp
-          </a>
-        </div>
-      `;
-    }
-
-    function construirHtmlCorreo(emailRaw, nombreDocente) {
-      const email = String(emailRaw || '').trim();
-      if (!email) return '<span class="text-slate-400 font-normal">No informado</span>';
-      const asunto = encodeURIComponent(`Concursos Docentes ELVS - ${nombreDocente || ''}`);
-      return `<a href="mailto:${escapeHtml(email)}?subject=${asunto}" class="font-semibold text-blue-700 hover:underline break-all">${escapeHtml(email)}</a>`;
+    function verComprobanteEnVisor() {
+      docActivoKey = 'comprobante_pago';
+      const p = postulantes.find(item => item.id === seleccionadoId);
+      if (p) renderVisor(p);
+      if (window.innerWidth < 1024) cambiarVistaMovil('visor');
     }
 
     function obtenerHtmlAvatarDocente(p) {
-      const fotoId = extraerDriveFileId(p && (p.fotoId || p.fotoUrl || p.foto));
-      const iniciales = String((p && p.nombre) || 'DC')
+      let fileId = extraerDriveFileId(p.foto || p.imagen || p.avatar || p.fotoId);
+      if (!fileId && Array.isArray(p.docs)) {
+        const docFoto = p.docs.find(d => d.fileId && /foto|imagen|perfil|carnet/i.test(String(d.key || '') + ' ' + String(d.label || '')));
+        if (docFoto) fileId = docFoto.fileId;
+      }
+
+      const iniciales = String(p.nombre || 'D')
         .split(/[\s,]+/)
         .filter(Boolean)
         .slice(0, 2)
         .map(s => s[0].toUpperCase())
-        .join('') || 'DC';
+        .join('');
 
-      if (fotoId) {
+      if (!fileId) {
         return `
-          <div class="w-12 h-12 md:w-14 md:h-14 rounded-xl bg-blue-900 text-amber-300 font-extrabold text-sm md:text-base flex items-center justify-center shrink-0 overflow-hidden border border-slate-200">
-            <img src="https://drive.google.com/thumbnail?id=${encodeURIComponent(fotoId)}&sz=w200"
-                 alt="${escapeHtml(p.nombre)}"
-                 onerror="this.parentElement.textContent='${escapeHtml(iniciales)}'"
-                 class="w-full h-full object-cover" />
+          <div class="w-14 h-14 md:w-16 md:h-16 rounded-xl bg-blue-900 text-amber-300 font-extrabold text-base md:text-lg flex items-center justify-center shrink-0 border border-blue-800 shadow-xs select-none"
+               title="Sin foto cargada">
+            ${escapeHtml(iniciales || 'ELVS')}
           </div>
         `;
       }
+
+      const thumbUrl = `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w240`;
+      const fullUrl = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
+
       return `
-        <div class="w-12 h-12 md:w-14 md:h-14 rounded-xl bg-blue-900 text-amber-300 font-extrabold text-sm md:text-base flex items-center justify-center shrink-0">
-          ${escapeHtml(iniciales)}
-        </div>
+        <a href="${fullUrl}" target="_blank" rel="noopener" title="Clic para ver imagen en tamaño completo"
+           class="relative group w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden border-2 border-blue-200 bg-slate-100 shrink-0 shadow-xs block">
+          <img src="${thumbUrl}" alt="Foto de ${escapeHtml(p.nombre)}"
+               onerror="this.parentElement.outerHTML='<div class=\\'w-14 h-14 md:w-16 md:h-16 rounded-xl bg-blue-900 text-amber-300 font-extrabold text-base flex items-center justify-center shrink-0\\'>${escapeHtml(iniciales)}</div>'"
+               class="w-full h-full object-cover group-hover:scale-105 transition" />
+        </a>
       `;
     }
 
-    // Identifica pestañas de comprobantes de pago/transferencia para ocultarlas en vista jurado
-    function esDocumentoPago(doc) {
-      return Boolean(doc && /transfer|pago|arancel|comprobante|deposito|depósito/i.test(String(doc.key || '') + ' ' + String(doc.label || '')));
+    async function fetchConTimeout(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs || 45000);
+      try {
+        return await fetch(url, Object.assign({ redirect: 'follow' }, options || {}, { signal: controller.signal }));
+      } finally {
+        clearTimeout(id);
+      }
     }
 
-    // Busca dinámicamente en las propiedades de un objeto cualquier columna que coincida con un patrón
-    function buscarValorPorPatron(obj, regexClave) {
-      if (!obj || typeof obj !== 'object') return '';
-      const keys = Object.keys(obj);
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
-        if (regexClave.test(k)) {
-          const val = obj[k];
-          if (val !== undefined && val !== null && String(val).trim() !== '') {
-            return String(val).trim();
-          }
-        }
-      }
-      return '';
+    function construirHtmlTelefono(rawTel) {
+      const texto = String(rawTel || '').trim();
+      if (!texto) return '<span class="text-slate-400">No informado</span>';
+      const primerNumero = texto.split(/[\/,;]/)[0].trim();
+      const telHref = primerNumero.replace(/[^\d+]/g, '');
+      if (!telHref) return `<span class="font-medium text-slate-700">${escapeHtml(texto)}</span>`;
+      return `
+        <a href="tel:${escapeHtml(telHref)}"
+           title="Llamar al ${escapeHtml(primerNumero)}"
+           class="inline-flex items-center gap-1 font-semibold text-blue-700 hover:text-blue-900 underline decoration-blue-300 hover:decoration-blue-700 transition">
+          <span>📞</span><span>${escapeHtml(texto)}</span>
+        </a>
+      `;
     }
 
-    // Extrae los datos del pago (N° de comprobante, monto, fecha de pago y archivo) desde la planilla de cada nivel
-    function obtenerDatosPago(p) {
-      const pago = (p && typeof p.pago === 'object' && p.pago !== null) ? p.pago : {};
-      const raw = (p && typeof p.raw === 'object' && p.raw !== null) ? p.raw : {};
-
-      const buscarEnFuentes = (keysExactas, regexFallback) => {
-        for (const k of keysExactas) {
-          if (pago[k] !== undefined && pago[k] !== null && String(pago[k]).trim() !== '') return String(pago[k]).trim();
-          if (p[k] !== undefined && p[k] !== null && String(p[k]).trim() !== '') return String(p[k]).trim();
-          if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') return String(raw[k]).trim();
-        }
-        if (regexFallback) {
-          return buscarValorPorPatron(pago, regexFallback) ||
-                 buscarValorPorPatron(p, regexFallback) ||
-                 buscarValorPorPatron(raw, regexFallback);
-        }
-        return '';
-      };
-
-      const montoRaw = buscarEnFuentes(
-        ['monto', 'montoPago', 'montoArancel', 'arancelMonto', 'montoTransferencia', 'importe', 'Monto', 'Importe', 'Arancel', 'Monto de pago', 'Monto del pago'],
-        /monto|importe|arancel/i
-      );
-
-      let montoFmt = '';
-      if (montoRaw !== '') {
-        const limpioNum = montoRaw.replace(/\$/g, '').trim();
-        const num = Number(limpioNum.replace(/\./g, '').replace(',', '.'));
-        if (!isNaN(num) && num > 0 && !montoRaw.includes('$')) {
-          montoFmt = `$ ${num.toLocaleString('es-AR')}`;
-        } else {
-          montoFmt = montoRaw;
-        }
-      }
-
-      const nroComprobante = buscarEnFuentes(
-        [
-          'nroComprobante', 'numeroComprobante', 'comprobanteNro', 'nroOperacion', 'numeroOperacion',
-          'comprobanteOperacion', 'operacion', 'referencia',
-          'N° de comprobante', 'Nº de comprobante', 'Nro de comprobante', 'Numero de comprobante',
-          'Número de comprobante', 'N° Comprobante', 'Nº Comprobante', 'N° Operación', 'Número de Operación'
-        ],
-        /(nro|n°|nº|numero|número).*(comprobante|operaci[oó]n|transacci[oó]n|pago|ref)|comprobante.*(nro|n°|nº|numero|número)/i
-      );
-
-      const fechaPago = buscarEnFuentes(
-        [
-          'fechaPago', 'fechaDePago', 'fechaTx', 'fechaTransferencia', 'fecha',
-          'Fecha de pago', 'Fecha de Pago', 'Fecha Pago', 'Fecha de transferencia', 'Fecha de Transferencia'
-        ],
-        /fecha.*(pago|transferencia|dep[oó]sito|abono|comprobante)/i
-      );
-
-      let docComprobante = null;
-      if (Array.isArray(p.docs)) {
-        docComprobante = p.docs.find(d => esDocumentoPago(d));
-      }
-
-      const urlOIdComprobante = buscarEnFuentes(
-        [
-          'comprobanteId', 'comprobanteUrl', 'comprobantePago', 'fileIdPago', 'urlComprobante',
-          'Comprobante de pago', 'Comprobante de Pago', 'Comprobante', 'Archivo comprobante',
-          'Adjuntar comprobante de pago', 'Comprobante de transferencia'
-        ],
-        /(comprobante|pago|transferencia|arancel).*(url|link|archivo|id|drive)|^(comprobante|comprobante de pago|comprobante de transferencia)$/i
-      );
-
-      const comprobanteId = extraerDriveFileId(
-        (docComprobante && docComprobante.fileId) ? docComprobante.fileId : urlOIdComprobante
-      );
-
-      return {
-        montoFmt,
-        nroComprobante,
-        fechaPago,
-        comprobanteId,
-        docKey: docComprobante ? docComprobante.key : 'comprobante_pago'
-      };
-    }
-
-    // Devuelve las pestañas del visor derecho incluyendo siempre "Comprobante de Pago" para Coordinación
-    function obtenerDocumentosVisibles(p) {
-      const todos = (p && Array.isArray(p.docs)) ? [...p.docs] : [];
-      if (ES_VISTA_JURADO) {
-        return todos.filter(d => !esDocumentoPago(d));
-      }
-
-      const yaTieneTabPago = todos.some(d => esDocumentoPago(d));
-      if (!yaTieneTabPago && p) {
-        const pago = obtenerDatosPago(p);
-        todos.push({
-          key: 'comprobante_pago',
-          label: 'Comprobante de Pago',
-          fileId: pago.comprobanteId || ''
-        });
-      }
-      return todos;
-    }
-
-    // Abre el comprobante de pago directamente en el visor del panel derecho
-    function abrirComprobantePagoVisor(postulanteId, docKey, fileId) {
-      if (ES_VISTA_JURADO) return;
-      const p = postulantes.find(item => item.id === postulanteId);
-      if (!p) return;
-
-      const docsVisibles = obtenerDocumentosVisibles(p);
-      const tabPago = docsVisibles.find(d => d.key === docKey || esDocumentoPago(d));
-      if (tabPago) {
-        cambiarDocumento(tabPago.key);
-        if (window.innerWidth < 1024) cambiarVistaMovil('visor');
-        return;
-      }
-
-      if (fileId) {
-        const iframe = document.getElementById('iframe-visor');
-        const msg = document.getElementById('visor-mensaje');
-        const extBtn = document.getElementById('btn-abrir-externo');
-        if (iframe && msg && extBtn) {
-          iframe.classList.remove('hidden');
-          msg.classList.add('hidden');
-          iframe.src = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`;
-          extBtn.href = `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
-          if (window.innerWidth < 1024) cambiarVistaMovil('visor');
-        }
-      }
+    function construirHtmlCorreo(rawEmail, nombreDocente) {
+      const correo = String(rawEmail || '').trim();
+      if (!correo) return '<span class="text-slate-400">No informado</span>';
+      const correoHref = correo.replace(/["<>\\s]/g, '');
+      const asunto = encodeURIComponent(`Escuela y Liceo Vocacional Sarmiento — Convocatoria Docente (${nombreDocente || ''})`);
+      return `
+        <a href="mailto:${escapeHtml(correoHref)}?subject=${asunto}"
+           title="Enviar correo a ${escapeHtml(correo)}"
+           class="inline-flex items-center gap-1 max-w-full font-semibold text-blue-700 hover:text-blue-900 underline decoration-blue-300 hover:decoration-blue-700 transition">
+          <span class="shrink-0">✉️</span><span class="truncate">${escapeHtml(correo)}</span>
+        </a>
+      `;
     }
 
     function renderHistorialObservaciones(obsRaw) {
@@ -863,20 +781,9 @@
     function configurarInterfazSegunModo() {
       const badgeRestringido = document.getElementById('badge-modo-restringido');
       const badgeVigencia = document.getElementById('badge-vigencia-jurado');
-      const inpTexto = document.getElementById('filtro-texto');
-      const tabFichaMovil = document.getElementById('mob-tab-ficha');
-
-      if (inpTexto) {
-        inpTexto.placeholder = ES_VISTA_JURADO
-          ? 'Buscar por apellido, DNI, título...'
-          : 'Buscar por apellido, DNI, N° operación...';
-      }
-      if (tabFichaMovil && ES_VISTA_JURADO) {
-        tabFichaMovil.textContent = '👤 Ficha y Dictamen';
-      }
 
       if (MODO_INDIVIDUAL || MODO_MATERIA) {
-        if (PARAM_EXP && !isNaN(Number(PARAM_EXP)) && Number(PARAM_EXP) > 0) {
+        if (PARAM_EXP && !isNaN(Number(PARAM_EXP))) {
           const fechaLim = new Date(Number(PARAM_EXP)).toLocaleString('es-AR', {
             day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
           });
@@ -901,8 +808,8 @@
         badgeRestringido.title = `${PARAM_M}${nivTxt}${jurTxt}`;
         badgeRestringido.classList.remove('hidden');
       } else {
-        document.getElementById('tabs-nivel').classList.remove('hidden');
-        document.getElementById('tabs-nivel').classList.add('flex');
+        document.getElementById('fila-tabs-nivel').classList.remove('hidden');
+        document.getElementById('fila-tabs-nivel').classList.add('flex');
         document.getElementById('stats-generales').classList.remove('hidden');
         document.getElementById('stats-generales').classList.add('flex');
       }
@@ -970,7 +877,6 @@
       filtroNivelActivo = '';
       filtroEstadoActivo = '';
       document.getElementById('filtro-texto').value = '';
-      limpiarFiltroMateria();
       cargarDatos(false);
     }
 
@@ -1121,66 +1027,32 @@
       document.getElementById('msg-modal-unif').classList.add('hidden');
     }
 
-    function toggleSinLimiteEnlace() {
-      const sinLimite = document.getElementById('chk-sin-limite-unif').checked;
-      const inpDias = document.getElementById('inp-dias-unif');
-      const subPlazo = document.getElementById('sub-plazo-unif');
-      inpDias.disabled = sinLimite;
-      subPlazo.textContent = sinLimite
-        ? 'El enlace no expirará automáticamente (vigencia ilimitada).'
-        : 'Plazo estándar: 10 días corridos desde el envío.';
-    }
+    function toggleSinLimiteUnif() {
+      const chk = document.getElementById('chk-sin-limite-unif');
+      const inp = document.getElementById('inp-dias-unif');
+      const desc = document.getElementById('desc-plazo-unif');
+      if (!chk || !inp) return;
 
-    function filtrarSugerenciasMateriaModal() {
-      const inp = document.getElementById('unif-busq-materia');
-      const hidden = document.getElementById('unif-select-materia');
-      const list = document.getElementById('unif-lista-sugerencias-materia');
-      const btnClear = document.getElementById('btn-limpiar-mat-modal');
-      const q = inp.value.toLowerCase().trim();
-
-      btnClear.classList.toggle('hidden', !inp.value);
-      if (hidden.value && hidden.value.toLowerCase() !== q) {
-        hidden.value = '';
+      inp.disabled = chk.checked;
+      if (desc) {
+        desc.textContent = chk.checked
+          ? 'Acceso permanente habilitado: el enlace no caduca nunca.'
+          : 'Plazo estándar: 10 días corridos desde el envío.';
       }
-
-      const coincidencias = materiasDisponiblesNivel.filter(m => !q || m.nombre.toLowerCase().includes(q));
-      if (coincidencias.length === 0) {
-        list.innerHTML = '<div class="p-2.5 text-[11px] text-slate-400 text-center">No se encontraron materias con ese nombre.</div>';
-      } else {
-        list.innerHTML = coincidencias.map(m => `
-          <button type="button" onclick="seleccionarMateriaModal('${escapeHtml(m.nombre).replace(/'/g, "\\'")}')"
-            class="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex items-center justify-between gap-2 ${hidden.value === m.nombre ? 'bg-blue-50 font-bold text-blue-950' : 'text-slate-700'}">
-            <span class="truncate">${escapeHtml(m.nombre)}</span>
-            <span class="text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-slate-600 shrink-0">${m.cantidad} insc.</span>
-          </button>
-        `).join('');
-      }
-      list.classList.remove('hidden');
-    }
-
-    function seleccionarMateriaModal(nombre) {
-      document.getElementById('unif-busq-materia').value = nombre;
-      document.getElementById('unif-select-materia').value = nombre;
-      document.getElementById('btn-limpiar-mat-modal').classList.remove('hidden');
-      document.getElementById('unif-lista-sugerencias-materia').classList.add('hidden');
-    }
-
-    function limpiarMateriaModal() {
-      document.getElementById('unif-busq-materia').value = '';
-      document.getElementById('unif-select-materia').value = '';
-      document.getElementById('btn-limpiar-mat-modal').classList.add('hidden');
-      filtrarSugerenciasMateriaModal();
     }
 
     function abrirModalAsignacion(modoPreferido) {
-      poblarMaterias();
+      const baseNivel = filtroNivelActivo
+        ? postulantes.filter(p => p.nivel === filtroNivelActivo)
+        : postulantes;
+      const conteo = {};
+      baseNivel.forEach(p => p.materias.forEach(m => { conteo[m] = (conteo[m] || 0) + 1; }));
 
+      const selMat = document.getElementById('unif-select-materia');
       const matActualFiltro = document.getElementById('filtro-materia').value;
-      const materiaInicial = matActualFiltro || (materiasDisponiblesNivel[0] ? materiasDisponiblesNivel[0].nombre : '');
-      document.getElementById('unif-busq-materia').value = materiaInicial;
-      document.getElementById('unif-select-materia').value = materiaInicial;
-      document.getElementById('btn-limpiar-mat-modal').classList.toggle('hidden', !materiaInicial);
-      document.getElementById('unif-lista-sugerencias-materia').classList.add('hidden');
+      selMat.innerHTML = Object.keys(conteo).sort().map(mat =>
+        `<option value="${escapeHtml(mat)}" ${mat === matActualFiltro ? 'selected' : ''}>${escapeHtml(mat)} (${conteo[mat]} inscriptos)</option>`
+      ).join('');
 
       const selPost = document.getElementById('unif-select-postulante');
       selPost.innerHTML = postulantes.map(p =>
@@ -1190,8 +1062,10 @@
       mostrarTodosJurados = false;
       document.getElementById('busq-jurado-unif').value = '';
       document.getElementById('inp-dias-unif').value = '10';
-      document.getElementById('chk-sin-limite-unif').checked = false;
-      toggleSinLimiteEnlace();
+      document.getElementById('inp-dias-unif').disabled = false;
+      const chkSinLim = document.getElementById('chk-sin-limite-unif');
+      if (chkSinLim) chkSinLim.checked = false;
+      toggleSinLimiteUnif();
       document.getElementById('msg-modal-unif').classList.add('hidden');
 
       renderChipsJuradosUnif();
@@ -1224,7 +1098,7 @@
     }
 
     async function ejecutarAsignacionUnificada(enviarCorreo) {
-      const sinLimite = document.getElementById('chk-sin-limite-unif').checked;
+      const sinLimite = Boolean(document.getElementById('chk-sin-limite-unif')?.checked);
       const dias = sinLimite ? 0 : (parseInt(document.getElementById('inp-dias-unif').value, 10) || 10);
       const baseUrl = window.location.origin + window.location.pathname;
       const juradosElegidos = [];
@@ -1244,9 +1118,9 @@
       };
 
       if (modoAsignacionUnificada === 'materia') {
-        const materia = document.getElementById('unif-select-materia').value.trim();
+        const materia = document.getElementById('unif-select-materia').value;
         if (!materia) {
-          alert('Busque y seleccione una materia o cargo de la lista.');
+          alert('Seleccione una materia o cargo.');
           return;
         }
         datosPayload.nivel = filtroNivelActivo || 'TODOS';
@@ -1291,10 +1165,10 @@
           : enlaces.map(item => `${item.juradoNombre}:\n${item.enlace}`).join('\n\n');
         copiarTextoPortapapeles(textoCopiar);
 
-        const textoVigencia = sinLimite ? 'sin límite de vencimiento' : `vence ${json.expTexto} hs`;
+        const vigenciaMsg = sinLimite ? 'sin límite de vencimiento' : `vence ${json.expTexto} hs`;
         msgEl.textContent = enviarCorreo
-          ? `✓ ${json.enviadosCount} correo(s) enviado(s) desde Concursos y enlace(s) copiados (${textoVigencia}).`
-          : `✓ ${enlaces.length > 1 ? enlaces.length + ' enlaces personales copiados' : 'Enlace copiado'} al portapapeles (${textoVigencia}).`;
+          ? `✓ ${json.enviadosCount} correo(s) enviado(s) desde Concursos y enlace(s) copiados (${vigenciaMsg}).`
+          : `✓ ${enlaces.length > 1 ? enlaces.length + ' enlaces personales copiados' : 'Enlace copiado'} al portapapeles (${vigenciaMsg}).`;
         msgEl.className = 'text-xs rounded-lg p-2.5 font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
         msgEl.classList.remove('hidden');
       } catch (err) {
@@ -1683,20 +1557,8 @@
         btnAct.disabled = true;
         btnAct.innerHTML = '↻ <span class="hidden sm:inline">Sincronizando...</span>';
       } else {
-        const pantallaCarga = document.getElementById('pantalla-carga');
-        if (pantallaCarga) {
-          let txtCarga = document.getElementById('texto-carga');
-          if (!txtCarga) {
-            pantallaCarga.innerHTML =
-              '<div class="w-10 h-10 border-4 border-blue-900 border-t-transparent rounded-full animate-spin"></div>' +
-              '<p id="texto-carga" class="text-sm font-semibold text-slate-700 text-center"></p>';
-            txtCarga = document.getElementById('texto-carga');
-          }
-          if (txtCarga) {
-            txtCarga.textContent = 'Cargando docentes y documentación probatoria...';
-          }
-          pantallaCarga.classList.remove('hidden');
-        }
+        document.getElementById('texto-carga').textContent = 'Cargando docentes y documentación probatoria...';
+        document.getElementById('pantalla-carga').classList.remove('hidden');
         document.getElementById('app-principal').classList.add('hidden');
         document.getElementById('nav-movil').classList.add('hidden');
       }
@@ -1786,16 +1648,12 @@
           document.getElementById('msg-error-clave').classList.remove('hidden');
           return;
         }
-        const pantallaCargaErr = document.getElementById('pantalla-carga');
-        if (pantallaCargaErr) {
-          pantallaCargaErr.classList.remove('hidden');
-          pantallaCargaErr.innerHTML =
-            `<div class="text-center p-6 max-w-md bg-white rounded-xl border border-red-200 shadow-sm space-y-2">
-              <p class="text-red-600 text-sm font-bold">Acceso no disponible</p>
-              <p class="text-xs text-slate-600">${escapeHtml(msg)}</p>
-              <button onclick="cargarDatos(false)" class="mt-2 px-3.5 py-1.5 bg-blue-900 text-white text-xs font-bold rounded">Reintentar</button>
-            </div>`;
-        }
+        document.getElementById('pantalla-carga').innerHTML =
+          `<div class="text-center p-6 max-w-md bg-white rounded-xl border border-red-200 shadow-sm space-y-2">
+            <p class="text-red-600 text-sm font-bold">Acceso no disponible</p>
+            <p class="text-xs text-slate-600">${escapeHtml(msg)}</p>
+            <button onclick="location.reload()" class="mt-2 px-3.5 py-1.5 bg-blue-900 text-white text-xs font-bold rounded">Reintentar</button>
+          </div>`;
       } finally {
         if (btnAct) {
           btnAct.classList.remove('hidden');
@@ -1864,9 +1722,8 @@
     }
 
     function poblarMaterias() {
-      const hiddenMat = document.getElementById('filtro-materia');
-      const inpBusq = document.getElementById('busq-filtro-materia');
-      const valorPrevio = hiddenMat.value;
+      const select = document.getElementById('filtro-materia');
+      const valorPrevio = select.value;
       const baseNivel = filtroNivelActivo
         ? postulantes.filter(p => p.nivel === filtroNivelActivo)
         : postulantes;
@@ -1874,64 +1731,18 @@
       const conteo = {};
       baseNivel.forEach(p => p.materias.forEach(m => { conteo[m] = (conteo[m] || 0) + 1; }));
 
-      materiasDisponiblesNivel = Object.keys(conteo)
-        .sort()
-        .map(mat => ({ nombre: mat, cantidad: conteo[mat] }));
+      select.innerHTML = `<option value="">Todas las materias / cargos (${baseNivel.length})</option>`;
+      Object.keys(conteo).sort().forEach(mat => {
+        const opt = document.createElement('option');
+        opt.value = mat;
+        opt.textContent = `${mat} (${conteo[mat]})`;
+        select.appendChild(opt);
+      });
 
-      if (!Object.keys(conteo).includes(valorPrevio)) {
-        hiddenMat.value = '';
-        if (inpBusq) inpBusq.value = '';
+      if (Object.keys(conteo).includes(valorPrevio)) {
+        select.value = valorPrevio;
       }
       actualizarBotonCompactoMateria();
-    }
-
-    function filtrarSugerenciasMateriaPadron() {
-      const inp = document.getElementById('busq-filtro-materia');
-      const hidden = document.getElementById('filtro-materia');
-      const list = document.getElementById('lista-sugerencias-materia');
-      const btnClear = document.getElementById('btn-limpiar-filtro-materia');
-      const q = inp.value.toLowerCase().trim();
-
-      btnClear.classList.toggle('hidden', !inp.value && !hidden.value);
-
-      if (hidden.value && hidden.value.toLowerCase() !== q) {
-        hidden.value = '';
-        aplicarFiltros();
-      }
-
-      const coincidencias = materiasDisponiblesNivel.filter(m => !q || m.nombre.toLowerCase().includes(q));
-      if (coincidencias.length === 0) {
-        list.innerHTML = '<div class="p-2.5 text-[11px] text-slate-400 text-center">Sin materias coincidentes.</div>';
-      } else {
-        list.innerHTML = coincidencias.map(m => `
-          <button type="button" onclick="seleccionarFiltroMateria('${escapeHtml(m.nombre).replace(/'/g, "\\'")}')"
-            class="w-full text-left px-2.5 py-2 text-xs hover:bg-blue-50 flex items-center justify-between gap-2 ${hidden.value === m.nombre ? 'bg-blue-50 font-bold text-blue-950' : 'text-slate-700'}">
-            <span class="truncate">${escapeHtml(m.nombre)}</span>
-            <span class="text-[10px] bg-slate-100 border border-slate-200 px-1.5 rounded text-slate-600 shrink-0">${m.cantidad}</span>
-          </button>
-        `).join('');
-      }
-      list.classList.remove('hidden');
-    }
-
-    function seleccionarFiltroMateria(nombre) {
-      document.getElementById('busq-filtro-materia').value = nombre;
-      document.getElementById('filtro-materia').value = nombre;
-      document.getElementById('btn-limpiar-filtro-materia').classList.remove('hidden');
-      document.getElementById('lista-sugerencias-materia').classList.add('hidden');
-      aplicarFiltros();
-    }
-
-    function limpiarFiltroMateria() {
-      const inp = document.getElementById('busq-filtro-materia');
-      const hidden = document.getElementById('filtro-materia');
-      const btn = document.getElementById('btn-limpiar-filtro-materia');
-      const list = document.getElementById('lista-sugerencias-materia');
-      if (inp) inp.value = '';
-      if (hidden) hidden.value = '';
-      if (btn) btn.classList.add('hidden');
-      if (list) list.classList.add('hidden');
-      aplicarFiltros();
     }
 
     function aplicarFiltros() {
@@ -1943,6 +1754,7 @@
 
       const q = document.getElementById('filtro-texto').value.toLowerCase().trim();
       const materia = (!MODO_MATERIA) ? document.getElementById('filtro-materia').value : '';
+      const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
 
       const baseNivel = (!MODO_MATERIA && filtroNivelActivo)
         ? postulantes.filter(p => p.nivel === filtroNivelActivo)
@@ -1952,14 +1764,14 @@
       actualizarBotonCompactoMateria();
 
       filtrados = baseNivel.filter(p => {
-        const pago = !ES_VISTA_JURADO ? obtenerDatosPago(p) : null;
-      const matchTexto = !q ||
-        p.nombre.toLowerCase().includes(q) ||
-        p.dni.includes(q) ||
-        p.titulo.toLowerCase().includes(q) ||
-        p.materiasRaw.toLowerCase().includes(q) ||
-        (pago && pago.nroComprobante.toLowerCase().includes(q));
-      const matchMateria = !materia || p.materias.includes(materia);
+        const infoPago = esAdmin ? obtenerDatosPago(p) : { nroComprobante: '' };
+        const matchTexto = !q ||
+          p.nombre.toLowerCase().includes(q) ||
+          p.dni.includes(q) ||
+          p.titulo.toLowerCase().includes(q) ||
+          p.materiasRaw.toLowerCase().includes(q) ||
+          (esAdmin && infoPago.nroComprobante.toLowerCase().includes(q));
+        const matchMateria = !materia || p.materias.includes(materia);
         const matchEstado = !filtroEstadoActivo || p.evaluacion.estado === filtroEstadoActivo;
         return matchTexto && matchMateria && matchEstado;
       });
@@ -1984,6 +1796,8 @@
         return;
       }
 
+      const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
+
       cont.innerHTML = filtrados.map(p => {
         const activo = p.id === seleccionadoId;
         const est = p.evaluacion.estado;
@@ -1993,16 +1807,9 @@
           ? 'bg-amber-100 text-amber-800 border-amber-300'
           : 'bg-slate-100 text-slate-600 border-slate-300';
 
-        let badgePagoMini = '';
-        if (!ES_VISTA_JURADO) {
-          const pago = obtenerDatosPago(p);
-          if (pago.comprobanteId || pago.nroComprobante || pago.montoFmt) {
-            badgePagoMini = '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold">💳 Pago</span>';
-          }
-        }
-
-        const docsList = obtenerDocumentosVisibles(p);
+        const docsList = obtenerDocsVisibles(p);
         const docsCargados = docsList.filter(d => d.fileId).length;
+        const infoPago = esAdmin ? obtenerDatosPago(p) : { tieneInfo: false };
 
         return `
           <button onclick="seleccionarPostulante(${p.id})"
@@ -2014,10 +1821,10 @@
               <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0 ${badgeEstado}">${escapeHtml(est)}</span>
             </div>
             <div class="flex items-center justify-between text-[11px] text-slate-500">
-              <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1.5">
                 <span class="text-[10px] px-1.5 py-0.2 rounded border font-semibold ${NIVEL_BADGE[p.nivel] || 'bg-slate-100 text-slate-700 border-slate-300'}">${escapeHtml(p.nivel)}</span>
                 <span>DNI: <strong class="text-slate-700">${escapeHtml(p.dni)}</strong></span>
-                ${badgePagoMini}
+                ${infoPago.tieneInfo ? '<span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1 rounded font-semibold" title="Con datos de pago">💳</span>' : ''}
               </div>
               <span>${docsCargados}/${docsList.length} docs</span>
             </div>
@@ -2125,7 +1932,7 @@
 
       const ev = p.evaluacion;
       const estadoBotones = estadoSeleccionadoLocal || ev.estado || 'Pendiente';
-      const docsList = obtenerDocumentosVisibles(p);
+      const docsList = obtenerDocsVisibles(p);
       const docsCargados = docsList.filter(d => d.fileId).length;
       const mobDocs = document.getElementById('mob-cnt-docs');
       if (mobDocs) mobDocs.textContent = `${docsCargados}/${docsList.length}`;
@@ -2139,55 +1946,56 @@
         }">${escapeHtml(m)}</span>`;
       }).join('');
 
-      const htmlTelefono = construirHtmlTelefono(p.telefono);
-      const htmlCorreo = construirHtmlCorreo(p.email, p.nombre);
-      const htmlHistorial = renderHistorialObservaciones(ev.obs);
-      const evaluadorActualTxt = ES_VISTA_JURADO
-        ? (PARAM_JN || 'Jurado Evaluador')
-        : 'Coordinación / Concursos';
-
+      const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
       let bloquePagoHtml = '';
-      if (!ES_VISTA_JURADO) {
-        const pago = obtenerDatosPago(p);
-
-        const btnVerComprobantePago = pago.comprobanteId
-          ? `<button type="button" onclick="abrirComprobantePagoVisor(${p.id}, '${escapeHtml(pago.docKey)}', '${escapeHtml(pago.comprobanteId)}')"
-               class="w-full py-1.5 px-2.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
-               <span>🧾</span><span>Ver comprobante de pago en panel derecho →</span>
+      if (esAdmin) {
+        const infoPago = obtenerDatosPago(p);
+        const btnComprobante = infoPago.comprobanteId
+          ? `<button type="button" onclick="verComprobanteEnVisor()"
+               class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+               <span>🧾 Ver comprobante de pago en visor</span>
              </button>`
-          : '<p class="text-[11px] text-slate-400 italic">Comprobante de pago no adjuntado en la planilla.</p>';
+          : `<p class="text-[11px] text-slate-400 italic">Comprobante de pago no adjuntado en la planilla.</p>`;
 
         bloquePagoHtml = `
-          <!-- Sección Pago (datos cargados en la planilla de cada nivel) -->
           <div class="bg-emerald-50/70 rounded-lg p-3 border border-emerald-200 space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-950 flex items-center gap-1">
-                <span>💳</span><span>Pago</span>
-              </h3>
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-900">💳 Pago</h3>
               <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-800">
                 Planilla ${escapeHtml(p.nivel)}
               </span>
             </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              <div class="bg-white border border-emerald-100 rounded p-2">
-                <span class="text-slate-400 block text-[10px] uppercase font-bold">N° de comprobante</span>
-                <span class="font-mono font-bold text-slate-800 break-all">${pago.nroComprobante ? escapeHtml(pago.nroComprobante) : '<span class="text-slate-400 font-sans font-normal">No informado</span>'}</span>
+              <div class="bg-white rounded-md p-2 border border-emerald-200/80">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">N° de comprobante</span>
+                <span class="font-bold ${infoPago.nroComprobante ? 'text-slate-900' : 'text-slate-400 font-normal'}">
+                  ${infoPago.nroComprobante ? escapeHtml(infoPago.nroComprobante) : 'No informado'}
+                </span>
               </div>
-              <div class="bg-white border border-emerald-100 rounded p-2">
-                <span class="text-slate-400 block text-[10px] uppercase font-bold">Monto</span>
-                <span class="font-extrabold text-emerald-900">${pago.montoFmt ? escapeHtml(pago.montoFmt) : '<span class="text-slate-400 font-normal">No informado</span>'}</span>
+              <div class="bg-white rounded-md p-2 border border-emerald-200/80">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Monto</span>
+                <span class="font-bold ${infoPago.monto ? 'text-emerald-800' : 'text-slate-400 font-normal'}">
+                  ${infoPago.monto ? escapeHtml(infoPago.monto) : 'No informado'}
+                </span>
               </div>
-              <div class="bg-white border border-emerald-100 rounded p-2">
-                <span class="text-slate-400 block text-[10px] uppercase font-bold">Fecha de pago</span>
-                <span class="font-semibold text-slate-800">${pago.fechaPago ? escapeHtml(pago.fechaPago) : '<span class="text-slate-400 font-normal">No informada</span>'}</span>
+              <div class="bg-white rounded-md p-2 border border-emerald-200/80">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Fecha de pago</span>
+                <span class="font-bold ${infoPago.fechaPago ? 'text-slate-900' : 'text-slate-400 font-normal'}">
+                  ${infoPago.fechaPago ? escapeHtml(infoPago.fechaPago) : 'No informada'}
+                </span>
               </div>
             </div>
-
-            ${btnVerComprobantePago}
+            ${btnComprobante}
           </div>
         `;
       }
+
+      const htmlTelefono = construirHtmlTelefono(p.telefono);
+      const htmlCorreo = construirHtmlCorreo(p.email, p.nombre);
+      const htmlHistorial = renderHistorialObservaciones(ev.obs);
+      const evaluadorActualTxt = (MODO_INDIVIDUAL || MODO_MATERIA)
+        ? (PARAM_JN || 'Jurado Evaluador')
+        : 'Coordinación / Concursos';
 
       cont.innerHTML = `
         <div class="border-b border-slate-200 pb-3 flex items-start gap-3">
@@ -2303,7 +2111,7 @@
       const msg = document.getElementById('visor-mensaje');
       const extBtn = document.getElementById('btn-abrir-externo');
 
-      const docsList = obtenerDocumentosVisibles(p);
+      const docsList = obtenerDocsVisibles(p);
       if (!p || docsList.length === 0) {
         tabsCont.innerHTML = '';
         iframe.classList.add('hidden');
@@ -2373,19 +2181,7 @@
     }
 
     document.getElementById('filtro-texto').addEventListener('input', aplicarFiltros);
-
-    document.addEventListener('click', function (e) {
-      const bloquePadron = document.getElementById('bloque-filtro-materia');
-      if (bloquePadron && !bloquePadron.contains(e.target)) {
-        const l1 = document.getElementById('lista-sugerencias-materia');
-        if (l1) l1.classList.add('hidden');
-      }
-      const bloqueModal = document.getElementById('bloque-unif-materia');
-      if (bloqueModal && !bloqueModal.contains(e.target)) {
-        const l2 = document.getElementById('unif-lista-sugerencias-materia');
-        if (l2) l2.classList.add('hidden');
-      }
-    });
+    document.getElementById('filtro-materia').addEventListener('change', aplicarFiltros);
 
     document.querySelectorAll('.btn-filtro-estado').forEach(btn => {
       btn.addEventListener('click', () => {
