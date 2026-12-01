@@ -644,86 +644,131 @@
       return Boolean(doc && /transfer|pago|arancel|comprobante|deposito|depósito/i.test(String(doc.key || '') + ' ' + String(doc.label || '')));
     }
 
-    function obtenerDocumentosVisibles(p) {
-      const todos = (p && Array.isArray(p.docs)) ? p.docs : [];
-      if (ES_VISTA_JURADO) {
-        return todos.filter(d => !esDocumentoPago(d));
+    // Busca dinámicamente en las propiedades de un objeto cualquier columna que coincida con un patrón
+    function buscarValorPorPatron(obj, regexClave) {
+      if (!obj || typeof obj !== 'object') return '';
+      const keys = Object.keys(obj);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (regexClave.test(k)) {
+          const val = obj[k];
+          if (val !== undefined && val !== null && String(val).trim() !== '') {
+            return String(val).trim();
+          }
+        }
       }
-      return todos;
+      return '';
     }
 
-    // Extrae los datos del arancel y transferencia desde la respuesta de Google Sheets
+    // Extrae los datos del pago (N° de comprobante, monto, fecha de pago y archivo) desde la planilla de cada nivel
     function obtenerDatosPago(p) {
       const pago = (p && typeof p.pago === 'object' && p.pago !== null) ? p.pago : {};
       const raw = (p && typeof p.raw === 'object' && p.raw !== null) ? p.raw : {};
-      const getVal = (keys) => {
-        for (const k of keys) {
+
+      const buscarEnFuentes = (keysExactas, regexFallback) => {
+        for (const k of keysExactas) {
           if (pago[k] !== undefined && pago[k] !== null && String(pago[k]).trim() !== '') return String(pago[k]).trim();
           if (p[k] !== undefined && p[k] !== null && String(p[k]).trim() !== '') return String(p[k]).trim();
           if (raw[k] !== undefined && raw[k] !== null && String(raw[k]).trim() !== '') return String(raw[k]).trim();
         }
+        if (regexFallback) {
+          return buscarValorPorPatron(pago, regexFallback) ||
+                 buscarValorPorPatron(p, regexFallback) ||
+                 buscarValorPorPatron(raw, regexFallback);
+        }
         return '';
       };
 
-      const cantMat = Array.isArray(p.materias) ? p.materias.length : 0;
-      const montoCalculado = cantMat === 0 ? 0 : (cantMat <= 5 ? 20000 : 40000);
+      const montoRaw = buscarEnFuentes(
+        ['monto', 'montoPago', 'montoArancel', 'arancelMonto', 'montoTransferencia', 'importe', 'Monto', 'Importe', 'Arancel', 'Monto de pago', 'Monto del pago'],
+        /monto|importe|arancel/i
+      );
 
-      const montoRaw = getVal(['monto', 'montoArancel', 'arancelMonto', 'montoTransferencia', 'importe', 'Monto', 'Importe', 'Arancel']);
       let montoFmt = '';
       if (montoRaw !== '') {
-        const num = Number(montoRaw.replace(/[^\d.-]/g, ''));
-        montoFmt = !isNaN(num) && num > 0 ? `$ ${num.toLocaleString('es-AR')}` : montoRaw;
-      } else if (montoCalculado > 0) {
-        montoFmt = `$ ${montoCalculado.toLocaleString('es-AR')} (según ${cantMat} mat.)`;
+        const limpioNum = montoRaw.replace(/\$/g, '').trim();
+        const num = Number(limpioNum.replace(/\./g, '').replace(',', '.'));
+        if (!isNaN(num) && num > 0 && !montoRaw.includes('$')) {
+          montoFmt = `$ ${num.toLocaleString('es-AR')}`;
+        } else {
+          montoFmt = montoRaw;
+        }
       }
 
-      const nroOperacion = getVal([
-        'nroOperacion', 'numeroOperacion', 'comprobanteOperacion', 'operacion', 'referencia',
-        'N° Operación', 'Numero de Operacion', 'Número de Operación', 'Número de Operación / Referencia'
-      ]);
-      const fechaTx = getVal([
-        'fechaTx', 'fecha', 'fechaTransferencia', 'fechaPago',
-        'Fecha Transferencia', 'Fecha de Transferencia', 'Fecha de la Transferencia'
-      ]);
-      const bancoOrigen = getVal([
-        'bancoOrigen', 'banco', 'entidadOrigen', 'billetera',
-        'Banco Origen', 'Banco o Billetera de Origen'
-      ]);
-      const titularOrigen = getVal([
-        'titularOrigen', 'titular', 'titularCuenta', 'originante',
-        'Titular Origen', 'Titular de la Cuenta', 'Titular de la Cuenta de Origen'
-      ]);
-      const obsContable = getVal(['obsContable', 'observacionPago', 'notaRendiciones']);
+      const nroComprobante = buscarEnFuentes(
+        [
+          'nroComprobante', 'numeroComprobante', 'comprobanteNro', 'nroOperacion', 'numeroOperacion',
+          'comprobanteOperacion', 'operacion', 'referencia',
+          'N° de comprobante', 'Nº de comprobante', 'Nro de comprobante', 'Numero de comprobante',
+          'Número de comprobante', 'N° Comprobante', 'Nº Comprobante', 'N° Operación', 'Número de Operación'
+        ],
+        /(nro|n°|nº|numero|número).*(comprobante|operaci[oó]n|transacci[oó]n|pago|ref)|comprobante.*(nro|n°|nº|numero|número)/i
+      );
+
+      const fechaPago = buscarEnFuentes(
+        [
+          'fechaPago', 'fechaDePago', 'fechaTx', 'fechaTransferencia', 'fecha',
+          'Fecha de pago', 'Fecha de Pago', 'Fecha Pago', 'Fecha de transferencia', 'Fecha de Transferencia'
+        ],
+        /fecha.*(pago|transferencia|dep[oó]sito|abono|comprobante)/i
+      );
 
       let docComprobante = null;
       if (Array.isArray(p.docs)) {
-        docComprobante = p.docs.find(d => d.fileId && esDocumentoPago(d));
+        docComprobante = p.docs.find(d => esDocumentoPago(d));
       }
+
+      const urlOIdComprobante = buscarEnFuentes(
+        [
+          'comprobanteId', 'comprobanteUrl', 'comprobantePago', 'fileIdPago', 'urlComprobante',
+          'Comprobante de pago', 'Comprobante de Pago', 'Comprobante', 'Archivo comprobante',
+          'Adjuntar comprobante de pago', 'Comprobante de transferencia'
+        ],
+        /(comprobante|pago|transferencia|arancel).*(url|link|archivo|id|drive)|^(comprobante|comprobante de pago|comprobante de transferencia)$/i
+      );
+
       const comprobanteId = extraerDriveFileId(
-        getVal(['fileId', 'comprobanteId', 'comprobanteUrl', 'comprobantePago', 'Comprobante', 'Comprobante de Transferencia']) ||
-        (docComprobante ? docComprobante.fileId : '')
+        (docComprobante && docComprobante.fileId) ? docComprobante.fileId : urlOIdComprobante
       );
 
       return {
-        montoFmt: montoFmt || 'No informado',
-        nroOperacion,
-        fechaTx,
-        bancoOrigen,
-        titularOrigen,
-        obsContable,
+        montoFmt,
+        nroComprobante,
+        fechaPago,
         comprobanteId,
-        docKey: docComprobante ? docComprobante.key : ''
+        docKey: docComprobante ? docComprobante.key : 'comprobante_pago'
       };
     }
 
-    // Abre el comprobante de transferencia directamente en la columna derecha (visor)
+    // Devuelve las pestañas del visor derecho incluyendo siempre "Comprobante de Pago" para Coordinación
+    function obtenerDocumentosVisibles(p) {
+      const todos = (p && Array.isArray(p.docs)) ? [...p.docs] : [];
+      if (ES_VISTA_JURADO) {
+        return todos.filter(d => !esDocumentoPago(d));
+      }
+
+      const yaTieneTabPago = todos.some(d => esDocumentoPago(d));
+      if (!yaTieneTabPago && p) {
+        const pago = obtenerDatosPago(p);
+        todos.push({
+          key: 'comprobante_pago',
+          label: 'Comprobante de Pago',
+          fileId: pago.comprobanteId || ''
+        });
+      }
+      return todos;
+    }
+
+    // Abre el comprobante de pago directamente en el visor del panel derecho
     function abrirComprobantePagoVisor(postulanteId, docKey, fileId) {
       if (ES_VISTA_JURADO) return;
       const p = postulantes.find(item => item.id === postulanteId);
       if (!p) return;
 
-      if (docKey && Array.isArray(p.docs) && p.docs.some(d => d.key === docKey)) {
-        cambiarDocumento(docKey);
+      const docsVisibles = obtenerDocumentosVisibles(p);
+      const tabPago = docsVisibles.find(d => d.key === docKey || esDocumentoPago(d));
+      if (tabPago) {
+        cambiarDocumento(tabPago.key);
         if (window.innerWidth < 1024) cambiarVistaMovil('visor');
         return;
       }
@@ -1908,13 +1953,13 @@
 
       filtrados = baseNivel.filter(p => {
         const pago = !ES_VISTA_JURADO ? obtenerDatosPago(p) : null;
-        const matchTexto = !q ||
-          p.nombre.toLowerCase().includes(q) ||
-          p.dni.includes(q) ||
-          p.titulo.toLowerCase().includes(q) ||
-          p.materiasRaw.toLowerCase().includes(q) ||
-          (pago && pago.nroOperacion.toLowerCase().includes(q));
-        const matchMateria = !materia || p.materias.includes(materia);
+      const matchTexto = !q ||
+        p.nombre.toLowerCase().includes(q) ||
+        p.dni.includes(q) ||
+        p.titulo.toLowerCase().includes(q) ||
+        p.materiasRaw.toLowerCase().includes(q) ||
+        (pago && pago.nroComprobante.toLowerCase().includes(q));
+      const matchMateria = !materia || p.materias.includes(materia);
         const matchEstado = !filtroEstadoActivo || p.evaluacion.estado === filtroEstadoActivo;
         return matchTexto && matchMateria && matchEstado;
       });
@@ -1951,8 +1996,8 @@
         let badgePagoMini = '';
         if (!ES_VISTA_JURADO) {
           const pago = obtenerDatosPago(p);
-          if (pago.comprobanteId || pago.nroOperacion) {
-            badgePagoMini = '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold">💳 Pago inf.</span>';
+          if (pago.comprobanteId || pago.nroComprobante || pago.montoFmt) {
+            badgePagoMini = '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold">💳 Pago</span>';
           }
         }
 
@@ -2108,43 +2153,37 @@
         const btnVerComprobantePago = pago.comprobanteId
           ? `<button type="button" onclick="abrirComprobantePagoVisor(${p.id}, '${escapeHtml(pago.docKey)}', '${escapeHtml(pago.comprobanteId)}')"
                class="w-full py-1.5 px-2.5 rounded-md bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
-               <span>🧾</span><span>Ver comprobante de transferencia en visor →</span>
+               <span>🧾</span><span>Ver comprobante de pago en panel derecho →</span>
              </button>`
-          : '<p class="text-[11px] text-slate-400 italic">Comprobante de transferencia no adjuntado en Drive.</p>';
+          : '<p class="text-[11px] text-slate-400 italic">Comprobante de pago no adjuntado en la planilla.</p>';
 
         bloquePagoHtml = `
-          <!-- Bloque de Datos del Pago y Transferencia de Arancel (Solo Personal de Concursos) -->
-          <div class="bg-emerald-50/60 rounded-lg p-3 border border-emerald-200 space-y-2.5">
+          <!-- Sección Pago (datos cargados en la planilla de cada nivel) -->
+          <div class="bg-emerald-50/70 rounded-lg p-3 border border-emerald-200 space-y-2.5">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-950 flex items-center gap-1">
-                <span>💳</span><span>Arancel y Transferencia Declarada</span>
+                <span>💳</span><span>Pago</span>
               </h3>
+              <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-800">
+                Planilla ${escapeHtml(p.nivel)}
+              </span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-              <div class="bg-white/80 border border-emerald-100 rounded p-2">
-                <span class="text-slate-400 block text-[10px] uppercase font-bold">Importe Arancel</span>
-                <span class="font-extrabold text-emerald-900">${escapeHtml(pago.montoFmt)}</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div class="bg-white border border-emerald-100 rounded p-2">
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">N° de comprobante</span>
+                <span class="font-mono font-bold text-slate-800 break-all">${pago.nroComprobante ? escapeHtml(pago.nroComprobante) : '<span class="text-slate-400 font-sans font-normal">No informado</span>'}</span>
               </div>
-              <div class="bg-white/80 border border-emerald-100 rounded p-2">
-                <span class="text-slate-400 block text-[10px] uppercase font-bold">N° Operación / Ref.</span>
-                <span class="font-mono font-bold text-slate-800">${pago.nroOperacion ? escapeHtml(pago.nroOperacion) : '<span class="text-slate-400 font-sans font-normal">No informado</span>'}</span>
+              <div class="bg-white border border-emerald-100 rounded p-2">
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Monto</span>
+                <span class="font-extrabold text-emerald-900">${pago.montoFmt ? escapeHtml(pago.montoFmt) : '<span class="text-slate-400 font-normal">No informado</span>'}</span>
               </div>
-              <div>
-                <span class="text-slate-400 block text-[11px]">Fecha de Transferencia</span>
-                <span class="font-semibold text-slate-800">${pago.fechaTx ? escapeHtml(pago.fechaTx) : '<span class="text-slate-400 font-normal">No informada</span>'}</span>
-              </div>
-              <div>
-                <span class="text-slate-400 block text-[11px]">Banco / Billetera Origen</span>
-                <span class="font-semibold text-slate-800">${pago.bancoOrigen ? escapeHtml(pago.bancoOrigen) : '<span class="text-slate-400 font-normal">No informado</span>'}</span>
-              </div>
-              <div class="sm:col-span-2">
-                <span class="text-slate-400 block text-[11px]">Titular de la Cuenta Origen</span>
-                <span class="font-medium text-slate-800">${pago.titularOrigen ? escapeHtml(pago.titularOrigen) : '<span class="text-slate-400 font-normal">No informado</span>'}</span>
+              <div class="bg-white border border-emerald-100 rounded p-2">
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Fecha de pago</span>
+                <span class="font-semibold text-slate-800">${pago.fechaPago ? escapeHtml(pago.fechaPago) : '<span class="text-slate-400 font-normal">No informada</span>'}</span>
               </div>
             </div>
 
-            ${pago.obsContable ? `<div class="bg-white border border-amber-200 rounded p-2 text-[11px] text-amber-950"><strong>Nota Rendiciones:</strong> ${escapeHtml(pago.obsContable)}</div>` : ''}
             ${btnVerComprobantePago}
           </div>
         `;
