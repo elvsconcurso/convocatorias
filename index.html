@@ -6,10 +6,6 @@
   <title>Evaluación Docente - Escuela Sarmiento (UNT)</title>
   <link rel="icon" href="data:," />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Librerías para Exportación Excel/CSV y PDF Institucional -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -39,7 +35,7 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen lg:h-screen flex flex-col lg:overflow-hidden font-sans">
 
-  <!-- Barra Superior Institucional -->
+  <!-- Barra Superior Institucional (con fila fija para los niveles debajo del escudo) -->
   <header class="bg-blue-950 text-white px-3 md:px-4 py-2 shadow-md flex flex-col gap-2 shrink-0">
     <div class="flex flex-wrap items-center justify-between gap-2 md:gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -71,10 +67,6 @@
               <button onclick="abrirModalAsignacion('materia')" title="Asignar y enviar enlaces a jurados"
                 class="bg-white hover:bg-blue-100 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
                 🔗 Enlaces
-              </button>
-              <button onclick="abrirModalEstadisticas()" title="Abrir panel de Estadísticas e Informes (PDF / Excel / CSV)"
-                class="bg-amber-300 hover:bg-amber-200 text-blue-950 font-extrabold text-[11px] md:text-xs px-2.5 py-0.5 rounded transition shrink-0 shadow-2xs">
-                📊 Estadísticas
               </button>
             </div>
           </div>
@@ -165,169 +157,6 @@
         class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-lg transition shadow-sm">
         Ingresar al Llamado Seleccionado
       </button>
-    </div>
-  </div>
-
-  <!-- MODAL DE ESTADÍSTICAS E INFORMES (PANTALLA COMPLETA ADMINISTRACIÓN) -->
-  <div id="modal-estadisticas" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex flex-col">
-    <div class="bg-blue-950 text-white px-4 py-3 border-b border-blue-800 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-md">
-      <div class="flex items-center gap-2.5">
-        <span class="bg-amber-400 text-blue-950 font-extrabold px-2 py-0.5 rounded text-xs">📊 INFORMES</span>
-        <div>
-          <h2 class="text-sm md:text-base font-extrabold leading-tight">Estadísticas e Informes de Inscripción Docente</h2>
-          <p id="est-subtitulo-llamado" class="text-[11px] text-blue-200">Convocatoria Activa</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button type="button" onclick="exportarEstadisticasPDF()"
-          class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5">
-          <span>📑 Exportar PDF</span>
-        </button>
-        <button type="button" onclick="exportarEstadisticasExcel()"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5">
-          <span>📥 Exportar Excel (.xlsx)</span>
-        </button>
-        <button type="button" onclick="exportarEstadisticasCSV()"
-          class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5">
-          <span>📄 Exportar CSV</span>
-        </button>
-        <button type="button" onclick="cerrarModalEstadisticas()"
-          class="bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg border border-white/20 transition ml-1">
-          ✕ Cerrar
-        </button>
-      </div>
-    </div>
-
-    <!-- Cuerpo Scrollable del Panel de Estadísticas -->
-    <div class="flex-1 overflow-y-auto bg-slate-100 p-3 md:p-5 space-y-4">
-      <div class="max-w-7xl mx-auto space-y-4">
-
-        <!-- Tarjetas KPI -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Docentes Únicos (DNI)</span>
-            <div class="flex items-baseline justify-between mt-1">
-              <span id="est-kpi-docentes" class="text-2xl font-extrabold text-blue-950">0</span>
-              <span id="est-kpi-promedio" class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">0 mat/doc</span>
-            </div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total Inscripciones</span>
-            <div class="flex items-baseline justify-between mt-1">
-              <span id="est-kpi-inscripciones" class="text-2xl font-extrabold text-slate-900">0</span>
-              <span id="est-kpi-niveles" class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">0 niveles</span>
-            </div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Materias / Cargos Activos</span>
-            <div class="flex items-baseline justify-between mt-1">
-              <span id="est-kpi-materias" class="text-2xl font-extrabold text-indigo-900">0</span>
-              <span class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">Con inscriptos</span>
-            </div>
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Avance de Evaluación</span>
-            <div class="flex items-center gap-2 mt-1.5 text-xs font-bold">
-              <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Eval: <span id="est-kpi-eval">0</span></span>
-              <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Obs: <span id="est-kpi-obs">0</span></span>
-              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Pend: <span id="est-kpi-pend">0</span></span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Barra de Filtros Dinámicos -->
-        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Nivel Educativo</label>
-              <select id="est-filtro-nivel" onchange="onCambioNivelEstadisticas()"
-                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="">Todos los niveles</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Materia / Cargo</label>
-              <select id="est-filtro-materia" onchange="actualizarPanelEstadisticas()"
-                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="">Todas las materias / cargos</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Estado Dictamen</label>
-              <select id="est-filtro-estado" onchange="actualizarPanelEstadisticas()"
-                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="">Todos los estados</option>
-                <option value="Pendiente">Pendiente</option>
-                <option value="Evaluado">Evaluado</option>
-                <option value="Observado">Observado</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Mín. Materias / Docente</label>
-              <select id="est-filtro-min-doc" onchange="actualizarPanelEstadisticas()"
-                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="1">1 o más materias</option>
-                <option value="2">2 o más materias</option>
-                <option value="3">3 o más materias</option>
-                <option value="5">5 o más materias</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Mín. Inscriptos / Materia</label>
-              <select id="est-filtro-min-mat" onchange="actualizarPanelEstadisticas()"
-                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
-                <option value="1">1 o más docentes</option>
-                <option value="2">2 o más docentes</option>
-                <option value="3">3 o más docentes</option>
-                <option value="5">5 o más docentes</option>
-                <option value="10">10 o más docentes</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-bold text-slate-600 block mb-1">Buscar Docente / DNI</label>
-              <div class="flex gap-1">
-                <input type="text" id="est-filtro-texto" oninput="actualizarPanelEstadisticas()"
-                  placeholder="Apellido, DNI, título..."
-                  class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
-                <button type="button" onclick="resetearFiltrosEstadisticas()" title="Limpiar todos los filtros"
-                  class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg border border-slate-300 shrink-0">
-                  ↺
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Pestañas de Visualización -->
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-            <div class="inline-flex bg-slate-100 p-1 rounded-lg border border-slate-200 gap-1 text-xs">
-              <button type="button" id="est-tab-nivel" onclick="cambiarVistaEstadisticas('nivel')"
-                class="px-3 py-1.5 rounded-md font-bold bg-blue-900 text-white shadow-2xs transition">
-                📚 Por Nivel y Materia / Cargo (A-Z)
-              </button>
-              <button type="button" id="est-tab-docente" onclick="cambiarVistaEstadisticas('docente')"
-                class="px-3 py-1.5 rounded-md font-semibold text-slate-600 hover:bg-white transition">
-                👨‍🏫 Consolidado por Docente (DNI)
-              </button>
-            </div>
-
-            <div id="est-controles-acordeon" class="flex items-center gap-2 text-xs">
-              <button type="button" onclick="expandirContraerTodoEstadisticas(true)"
-                class="text-blue-800 hover:underline font-bold">
-                + Expandir todas las materias
-              </button>
-              <span class="text-slate-300">|</span>
-              <button type="button" onclick="expandirContraerTodoEstadisticas(false)"
-                class="text-slate-600 hover:underline font-semibold">
-                − Contraer todas
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Contenedor Principal de Resultados -->
-        <div id="est-contenedor-resultados" class="space-y-4"></div>
-
-      </div>
     </div>
   </div>
 
@@ -473,6 +302,7 @@
         <button onclick="cerrarModalAsignacion()" class="text-slate-400 hover:text-slate-700 font-bold text-lg leading-none px-1">✕</button>
       </div>
 
+      <!-- Selector de Modo (Materia / Cargo vs Postulante Individual) -->
       <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
         <button type="button" id="tab-unif-materia" onclick="cambiarModoAsignacionUnificada('materia')"
           class="py-2 px-3 rounded-md font-bold transition bg-blue-900 text-white shadow-xs">
@@ -485,6 +315,7 @@
       </div>
 
       <div class="space-y-3 text-xs">
+        <!-- Objetivo: Materia / Cargo -->
         <div id="bloque-unif-materia" class="space-y-1">
           <label class="font-bold text-slate-700 block">Materia o Cargo a evaluar *</label>
           <select id="unif-select-materia"
@@ -492,6 +323,7 @@
           </select>
         </div>
 
+        <!-- Objetivo: Postulante Individual -->
         <div id="bloque-unif-individual" class="hidden space-y-1">
           <label class="font-bold text-slate-700 block">Postulante a evaluar *</label>
           <select id="unif-select-postulante"
@@ -499,6 +331,7 @@
           </select>
         </div>
 
+        <!-- Buscador Compacto y Selección Múltiple de Jurados -->
         <div class="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label class="font-bold text-slate-700">Jurados asignados (<span id="cnt-jurados-unif">0</span>)</label>
@@ -532,6 +365,7 @@
           </div>
         </div>
 
+        <!-- Plazo Reglamentario con Opción Permanente -->
         <div class="bg-amber-50/70 border border-amber-200 rounded-lg px-3 py-2.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -580,6 +414,7 @@
           class="w-full text-xs px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600 bg-white" />
 
         <div id="bloque-filtro-materia" class="space-y-1.5">
+          <!-- Búsqueda automática de materias + desplegar todo el listado -->
           <div class="relative space-y-1">
             <div class="relative flex items-center">
               <input type="text" id="buscador-materia" autocomplete="off"
@@ -730,12 +565,6 @@
     let desplegableMateriasAbierto = false;
     let inicializacionEnCurso = false;
 
-    // Variables de estado del Módulo de Estadísticas e Informes
-    let vistaEstadisticasActiva = 'nivel'; // 'nivel' | 'docente'
-    let datosEstadisticasCalculados = null;
-    let gruposMateriasExpandidos = new Set();
-    let gruposInicializados = false;
-
     function escapeHtml(str) {
       return String(str || '')
         .replace(/&/g, '&amp;')
@@ -877,10 +706,18 @@
       let digitos = String(rawTel || '').replace(/\D/g, '');
       if (!digitos) return '';
       if (digitos.startsWith('00')) digitos = digitos.slice(2);
-      if (digitos.startsWith('549') && digitos.length >= 12) return digitos;
-      if (digitos.startsWith('54') && !digitos.startsWith('549') && digitos.length >= 12) return '549' + digitos.slice(2);
-      if (digitos.startsWith('0') && digitos.length >= 10) return '549' + digitos.slice(1);
-      if (digitos.length === 10) return '549' + digitos;
+      if (digitos.startsWith('549') && digitos.length >= 12) {
+        return digitos;
+      }
+      if (digitos.startsWith('54') && !digitos.startsWith('549') && digitos.length >= 12) {
+        return '549' + digitos.slice(2);
+      }
+      if (digitos.startsWith('0') && digitos.length >= 10) {
+        return '549' + digitos.slice(1);
+      }
+      if (digitos.length === 10) {
+        return '549' + digitos;
+      }
       return digitos;
     }
 
@@ -1105,7 +942,6 @@
       const busqMat = document.getElementById('buscador-materia');
       if (busqMat) busqMat.value = '';
       desplegableMateriasAbierto = false;
-      gruposInicializados = false;
       cargarDatos(false);
     }
 
@@ -1718,4 +1554,905 @@
         if (API_URL.startsWith('PEGAR_AQUI') || !API_URL.startsWith('https://')) {
           document.getElementById('pantalla-carga').innerHTML =
             '<div class="text-center p-5 max-w-md bg-white rounded-xl border border-red-200 shadow-sm">' +
-            '<p class="text-red-600 text-sm font-bold">Falta configurar API_URL en
+            '<p class="text-red-600 text-sm font-bold">Falta configurar API_URL en index.html</p>' +
+            '<p class="text-xs text-slate-600 mt-1">Pegue la URL terminada en /exec de Google Apps Script.</p>' +
+            '</div>';
+          return;
+        }
+
+        if (MODO_INDIVIDUAL || MODO_MATERIA) {
+          await cargarDatos(false);
+          return;
+        }
+
+        // Si no hay clave guardada, mostrar login de inmediato para no quedar en "Iniciando sistema..."
+        if (!claveCoordActual) {
+          mostrarPantallaLoginInmediata('Seleccione o cree un apartado de inscripción');
+        }
+
+        const avisoLento = setTimeout(() => {
+          const txt = document.getElementById('texto-carga');
+          if (txt && !document.getElementById('pantalla-carga').classList.contains('hidden')) {
+            txt.textContent = 'Despertando servidor de Google Apps Script...';
+          }
+        }, 3500);
+
+        // Salvavidas: nunca dejar la pantalla de carga colgada más de 12 segundos al arrancar
+        const salvavidasCarga = setTimeout(() => {
+          const cargaEl = document.getElementById('pantalla-carga');
+          if (cargaEl && !cargaEl.classList.contains('hidden')) {
+            mostrarPantallaLoginInmediata('Listo para ingresar');
+          }
+        }, 12000);
+
+        try {
+          const cacheBuster = Date.now();
+          const resp = await fetchConTimeout(`${API_URL}?action=config&_ts=${cacheBuster}`, { cache: 'no-store' }, 20000);
+          clearTimeout(avisoLento);
+          clearTimeout(salvavidasCarga);
+
+          const textoResp = await resp.text();
+          let cfg;
+          try {
+            cfg = JSON.parse(textoResp);
+          } catch (parseErr) {
+            throw new Error('Respuesta no válida de Google Apps Script.');
+          }
+
+          periodosDisponibles = (cfg && cfg.periodos && cfg.periodos.length > 0)
+            ? cfg.periodos
+            : [{ id: '2026', nombre: 'Convocatoria 2026', descripcion: 'Período Activo', esBase: true }];
+          requiereClaveServer = Boolean(cfg && cfg.requiereClave);
+          juradosConfig = cfg ? cfg.juradosConfig : null;
+
+          if (!periodosDisponibles.some(p => p.id === periodoSeleccionado)) {
+            periodoSeleccionado = periodosDisponibles[0].id;
+          }
+
+          renderSelectorPeriodosLogin();
+
+          if (!requiereClaveServer) {
+            document.getElementById('bloque-clave-login').classList.add('hidden');
+            document.getElementById('pantalla-carga').classList.add('hidden');
+            document.getElementById('pantalla-login').classList.add('hidden');
+            await cargarDatos(false);
+            return;
+          }
+
+          if (!claveCoordActual) {
+            mostrarPantallaLoginInmediata('Seleccione o cree un apartado de inscripción');
+            return;
+          }
+        } catch (e) {
+          clearTimeout(avisoLento);
+          clearTimeout(salvavidasCarga);
+          if (!claveCoordActual) {
+            mostrarPantallaLoginInmediata('Listo para ingresar');
+            return;
+          }
+        }
+
+        await cargarDatos(false);
+      } catch (errGlobal) {
+        if (!claveCoordActual && !MODO_INDIVIDUAL && !MODO_MATERIA) {
+          mostrarPantallaLoginInmediata('Listo para ingresar');
+        } else {
+          document.getElementById('pantalla-carga').innerHTML =
+            `<div class="text-center p-6 max-w-md bg-white rounded-xl border border-red-200 shadow-sm space-y-2">
+              <p class="text-red-600 text-sm font-bold">Error al iniciar la aplicación</p>
+              <p class="text-xs text-slate-600">${escapeHtml(errGlobal.message || 'Error inesperado')}</p>
+              <button onclick="location.reload()" class="mt-2 px-3.5 py-1.5 bg-blue-900 text-white text-xs font-bold rounded">Reintentar</button>
+            </div>`;
+        }
+      } finally {
+        inicializacionEnCurso = false;
+      }
+    }
+
+    async function cargarDatos(esManual) {
+      const btnAct = document.getElementById('btn-actualizar');
+      if (esManual && btnAct) {
+        btnAct.disabled = true;
+        btnAct.innerHTML = '↻ <span class="hidden sm:inline">Sincronizando...</span>';
+      } else {
+        document.getElementById('texto-carga').textContent = 'Cargando docentes y documentación probatoria...';
+        document.getElementById('pantalla-carga').classList.remove('hidden');
+        document.getElementById('app-principal').classList.add('hidden');
+        document.getElementById('nav-movil').classList.add('hidden');
+      }
+
+      try {
+        const auth = getAuthPayload();
+        const query = new URLSearchParams({
+          action: 'postulantes',
+          periodo: auth.periodo,
+          modo: auth.modo,
+          p: auth.p || '',
+          m: auth.m || '',
+          nivel: auth.nivel || 'TODOS',
+          exp: auth.exp || '',
+          j: auth.j || '',
+          jn: auth.jn || '',
+          t: auth.t || '',
+          clave: auth.clave || '',
+          _ts: String(Date.now())
+        });
+
+        const resp = await fetchConTimeout(`${API_URL}?${query.toString()}`, { cache: 'no-store' }, 30000);
+        const json = await resp.json();
+
+        if (!json.ok) {
+          throw new Error(json.error || 'No se pudo obtener la información.');
+        }
+
+        if (!MODO_INDIVIDUAL && !MODO_MATERIA) {
+          if (claveCoordActual) {
+            sessionStorage.setItem('elvs_clave_coord', claveCoordActual);
+          }
+          const ctrlHeader = document.getElementById('controles-periodo-header');
+          if (ctrlHeader) {
+            ctrlHeader.classList.remove('hidden');
+            ctrlHeader.classList.add('flex');
+          }
+          cargarListaJuradosServidor();
+        }
+
+        postulantes = json.data || [];
+        if (postulantes.length > 0 && !postulantes.some(p => p.id === seleccionadoId)) {
+          seleccionadoId = postulantes[0].id;
+          estadoSeleccionadoLocal = null;
+        }
+
+        const perInfo = periodosDisponibles.find(p => p.id === periodoSeleccionado);
+        const nombrePeriodo = perInfo ? perInfo.nombre : `Convocatoria ${periodoSeleccionado}`;
+        const ahora = new Date();
+        const horaTxt = ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
+        if (MODO_INDIVIDUAL) {
+          document.getElementById('subtitulo-convocatoria').textContent =
+            `${nombrePeriodo} · Postulante: ${postulantes[0] ? postulantes[0].nombre : ''}`;
+        } else if (MODO_MATERIA) {
+          const nivLabel = PARAM_NIVEL !== 'TODOS' ? ` (${PARAM_NIVEL})` : '';
+          document.getElementById('subtitulo-convocatoria').textContent =
+            `${nombrePeriodo}${nivLabel} · ${postulantes.length} inscriptos en la materia`;
+        } else {
+          document.getElementById('subtitulo-convocatoria').textContent =
+            `${nombrePeriodo} · ${postulantes.length} inscripciones`;
+          const selHeader = document.getElementById('select-periodo-header');
+          if (selHeader) selHeader.value = periodoSeleccionado;
+          renderTabsNivelDinamicos();
+          poblarMaterias();
+        }
+
+        document.getElementById('hora-sync').textContent = `Act. ${horaTxt}`;
+        aplicarFiltros();
+
+        document.getElementById('pantalla-carga').classList.add('hidden');
+        document.getElementById('app-principal').classList.remove('hidden');
+        document.getElementById('nav-movil').classList.remove('hidden');
+        cambiarVistaMovil(vistaMovilActiva);
+      } catch (err) {
+        const msg = String(err.message || '');
+        if (msg.includes('CLAVE_INVALIDA')) {
+          sessionStorage.removeItem('elvs_clave_coord');
+          claveCoordActual = '';
+          const ctrlHeader = document.getElementById('controles-periodo-header');
+          if (ctrlHeader) {
+            ctrlHeader.classList.add('hidden');
+            ctrlHeader.classList.remove('flex');
+          }
+          document.getElementById('pantalla-carga').classList.add('hidden');
+          document.getElementById('pantalla-login').classList.remove('hidden');
+          document.getElementById('msg-error-clave').classList.remove('hidden');
+          return;
+        }
+        document.getElementById('pantalla-carga').innerHTML =
+          `<div class="text-center p-6 max-w-md bg-white rounded-xl border border-red-200 shadow-sm space-y-2">
+            <p class="text-red-600 text-sm font-bold">Acceso no disponible</p>
+            <p class="text-xs text-slate-600">${escapeHtml(msg)}</p>
+            <button onclick="location.reload()" class="mt-2 px-3.5 py-1.5 bg-blue-900 text-white text-xs font-bold rounded">Reintentar</button>
+          </div>`;
+      } finally {
+        if (btnAct) {
+          btnAct.classList.remove('hidden');
+          btnAct.classList.add('flex');
+          btnAct.disabled = false;
+          btnAct.innerHTML = '↻ <span class="hidden sm:inline">Actualizar</span>';
+        }
+      }
+    }
+
+    function renderTabsNivelDinamicos() {
+      const cont = document.getElementById('tabs-nivel');
+      const nivelesPresentes = [];
+      postulantes.forEach(p => {
+        if (p.nivel && !nivelesPresentes.includes(p.nivel)) nivelesPresentes.push(p.nivel);
+      });
+
+      const botones = [{ nivel: '', label: `Todos (${postulantes.length})` }];
+      nivelesPresentes.forEach(niv => {
+        const cnt = postulantes.filter(p => p.nivel === niv).length;
+        botones.push({ nivel: niv, label: `${niv} (${cnt})` });
+      });
+
+      cont.innerHTML = botones.map(b => {
+        const activo = filtroNivelActivo === b.nivel;
+        return `
+          <button data-nivel="${escapeHtml(b.nivel)}" onclick="seleccionarNivelTab('${escapeHtml(b.nivel)}')"
+            class="btn-nivel px-2 md:px-2.5 py-1 rounded text-[11px] md:text-xs whitespace-nowrap transition ${
+              activo ? 'font-bold bg-amber-400 text-blue-950' : 'font-medium text-blue-100 hover:bg-blue-800'
+            }">
+            ${escapeHtml(b.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function seleccionarNivelTab(nivel) {
+      filtroNivelActivo = nivel;
+      renderTabsNivelDinamicos();
+      poblarMaterias();
+      aplicarFiltros();
+    }
+
+    function actualizarBotonCompactoMateria() {
+      const btn = document.getElementById('btn-abrir-asig-materia');
+      if (!btn || MODO_MATERIA || MODO_INDIVIDUAL) return;
+      const materia = document.getElementById('filtro-materia').value;
+      if (!materia) {
+        btn.classList.add('hidden');
+      } else {
+        btn.classList.remove('hidden');
+      }
+    }
+
+    function actualizarEstadisticas(listaBase) {
+      let evalCount = 0, obsCount = 0, pendCount = 0;
+      listaBase.forEach(p => {
+        const est = p.evaluacion.estado;
+        if (est === 'Evaluado') evalCount++;
+        else if (est === 'Observado') obsCount++;
+        else pendCount++;
+      });
+      document.getElementById('stat-evaluados').textContent = evalCount;
+      document.getElementById('stat-observados').textContent = obsCount;
+      document.getElementById('stat-pendientes').textContent = pendCount;
+    }
+
+    function normalizarBusqueda(txt) {
+      return String(txt || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function limpiarFiltroMateria() {
+      const select = document.getElementById('filtro-materia');
+      const inpBusq = document.getElementById('buscador-materia');
+      if (select) select.value = '';
+      if (inpBusq) inpBusq.value = '';
+      actualizarControlesMateriaUI();
+      renderDesplegableMaterias();
+      aplicarFiltros();
+    }
+
+    function toggleDesplegableMaterias(forzarEstado) {
+      if (typeof forzarEstado === 'boolean') {
+        desplegableMateriasAbierto = forzarEstado;
+      } else {
+        desplegableMateriasAbierto = !desplegableMateriasAbierto;
+      }
+      renderDesplegableMaterias();
+    }
+
+    function seleccionarMateriaDesdeListado(materia) {
+      const select = document.getElementById('filtro-materia');
+      const inpBusq = document.getElementById('buscador-materia');
+      if (select) select.value = materia || '';
+      if (inpBusq) inpBusq.value = materia || '';
+      desplegableMateriasAbierto = false;
+      actualizarControlesMateriaUI();
+      renderDesplegableMaterias();
+      aplicarFiltros();
+    }
+
+    function actualizarControlesMateriaUI() {
+      const select = document.getElementById('filtro-materia');
+      const inpBusq = document.getElementById('buscador-materia');
+      const btnLimpiar = document.getElementById('btn-limpiar-materia');
+      const btnDesplegar = document.getElementById('btn-desplegar-materias');
+      const tieneValor = Boolean((select && select.value) || (inpBusq && inpBusq.value.trim()));
+
+      if (btnLimpiar) {
+        btnLimpiar.classList.toggle('hidden', !tieneValor);
+      }
+      if (btnDesplegar) {
+        btnDesplegar.textContent = desplegableMateriasAbierto ? '▲ Ocultar' : '▼ Lista';
+      }
+    }
+
+    function renderDesplegableMaterias() {
+      const panel = document.getElementById('panel-desplegable-materias');
+      const inpBusq = document.getElementById('buscador-materia');
+      const select = document.getElementById('filtro-materia');
+      if (!panel) return;
+
+      actualizarControlesMateriaUI();
+
+      if (!desplegableMateriasAbierto) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      const q = normalizarBusqueda(inpBusq ? inpBusq.value : '');
+      const matActual = select ? select.value : '';
+      const listaFiltrada = materiasDisponiblesActuales.filter(item =>
+        !q || normalizarBusqueda(item.nombre).includes(q)
+      );
+
+      const itemTodas = `
+        <button type="button" onclick="seleccionarMateriaDesdeListado('')"
+          class="w-full text-left px-2.5 py-1.5 flex items-center justify-between gap-2 transition ${
+            !matActual ? 'bg-blue-50 text-blue-950 font-bold' : 'hover:bg-slate-50 text-slate-700 font-semibold'
+          }">
+          <span class="truncate">Todas las materias / cargos</span>
+          <span class="text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded shrink-0">Reset</span>
+        </button>
+      `;
+
+      if (listaFiltrada.length === 0) {
+        panel.innerHTML = itemTodas + '<div class="px-2.5 py-2 text-[11px] text-slate-400 text-center">No hay materias que coincidan con la búsqueda.</div>';
+        panel.classList.remove('hidden');
+        return;
+      }
+
+      const filasHtml = listaFiltrada.map(item => {
+        const activa = item.nombre === matActual;
+        return `
+          <button type="button" onclick="seleccionarMateriaDesdeListado('${escapeHtml(item.nombre.replace(/'/g, "\\'"))}')"
+            class="w-full text-left px-2.5 py-1.5 flex items-center justify-between gap-2 transition ${
+              activa ? 'bg-blue-100 text-blue-950 font-bold' : 'hover:bg-blue-50/70 text-slate-800'
+            }">
+            <span class="truncate">${escapeHtml(item.nombre)}</span>
+            <span class="text-[10px] font-bold bg-slate-100 border border-slate-200 text-slate-600 px-1.5 py-0.2 rounded shrink-0">${item.cantidad}</span>
+          </button>
+        `;
+      }).join('');
+
+      panel.innerHTML = itemTodas + filasHtml;
+      panel.classList.remove('hidden');
+    }
+
+    function poblarMaterias() {
+      const select = document.getElementById('filtro-materia');
+      const valorPrevio = select.value;
+      const baseNivel = filtroNivelActivo
+        ? postulantes.filter(p => p.nivel === filtroNivelActivo)
+        : postulantes;
+
+      const conteo = {};
+      baseNivel.forEach(p => p.materias.forEach(m => { conteo[m] = (conteo[m] || 0) + 1; }));
+
+      materiasDisponiblesActuales = Object.keys(conteo)
+        .sort((a, b) => a.localeCompare(b, 'es'))
+        .map(mat => ({ nombre: mat, cantidad: conteo[mat] }));
+
+      select.innerHTML = `<option value="">Todas las materias / cargos (${baseNivel.length})</option>`;
+      materiasDisponiblesActuales.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.nombre;
+        opt.textContent = `${item.nombre} (${item.cantidad})`;
+        select.appendChild(opt);
+      });
+
+      if (Object.keys(conteo).includes(valorPrevio)) {
+        select.value = valorPrevio;
+      } else {
+        select.value = '';
+        const inpBusq = document.getElementById('buscador-materia');
+        if (inpBusq) inpBusq.value = '';
+      }
+
+      renderDesplegableMaterias();
+      actualizarBotonCompactoMateria();
+    }
+
+    function aplicarFiltros() {
+      if (MODO_INDIVIDUAL) {
+        filtrados = postulantes;
+        renderDetalle();
+        return;
+      }
+
+      const q = document.getElementById('filtro-texto').value.toLowerCase().trim();
+      const materia = (!MODO_MATERIA) ? document.getElementById('filtro-materia').value : '';
+      const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
+
+      const baseNivel = (!MODO_MATERIA && filtroNivelActivo)
+        ? postulantes.filter(p => p.nivel === filtroNivelActivo)
+        : postulantes;
+
+      actualizarEstadisticas(baseNivel);
+      actualizarBotonCompactoMateria();
+
+      filtrados = baseNivel.filter(p => {
+        const infoPago = esAdmin ? obtenerDatosPago(p) : { nroComprobante: '' };
+        const matchTexto = !q ||
+          p.nombre.toLowerCase().includes(q) ||
+          p.dni.includes(q) ||
+          p.titulo.toLowerCase().includes(q) ||
+          p.materiasRaw.toLowerCase().includes(q) ||
+          (esAdmin && infoPago.nroComprobante.toLowerCase().includes(q));
+        const matchMateria = !materia || p.materias.includes(materia);
+        const matchEstado = !filtroEstadoActivo || p.evaluacion.estado === filtroEstadoActivo;
+        return matchTexto && matchMateria && matchEstado;
+      });
+
+      document.getElementById('contador-filtrados').textContent =
+        `Mostrando ${filtrados.length} de ${baseNivel.length}`;
+      const mobPadron = document.getElementById('mob-cnt-padron');
+      if (mobPadron) mobPadron.textContent = filtrados.length;
+
+      if (filtrados.length > 0 && !filtrados.some(p => p.id === seleccionadoId)) {
+        seleccionadoId = filtrados[0].id;
+        estadoSeleccionadoLocal = null;
+      }
+      renderLista();
+      renderDetalle();
+    }
+
+    function renderLista() {
+      const cont = document.getElementById('lista-postulantes');
+      if (filtrados.length === 0) {
+        cont.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No hay postulantes con los filtros seleccionados.</div>';
+        return;
+      }
+
+      const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
+
+      cont.innerHTML = filtrados.map(p => {
+        const activo = p.id === seleccionadoId;
+        const est = p.evaluacion.estado;
+        const badgeEstado = est === 'Evaluado'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : est === 'Observado'
+          ? 'bg-amber-100 text-amber-800 border-amber-300'
+          : 'bg-slate-100 text-slate-600 border-slate-300';
+
+        const docsList = obtenerDocsVisibles(p);
+        const docsCargados = docsList.filter(d => d.fileId).length;
+        const infoPago = esAdmin ? obtenerDatosPago(p) : { tieneInfo: false };
+
+        return `
+          <button onclick="seleccionarPostulante(${p.id})"
+            class="w-full text-left px-3 py-3 lg:py-2.5 transition flex flex-col gap-1 ${activo ? 'bg-blue-50 border-l-4 border-l-blue-700' : 'hover:bg-slate-50'}">
+            <div class="flex items-start justify-between gap-1.5">
+              <span class="text-xs font-bold text-slate-800 leading-snug">
+                <span class="text-slate-400 font-normal">#${p.ordenNivel}</span> ${escapeHtml(p.nombre)}
+              </span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded border font-medium shrink-0 ${badgeEstado}">${escapeHtml(est)}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] px-1.5 py-0.2 rounded border font-semibold ${NIVEL_BADGE[p.nivel] || 'bg-slate-100 text-slate-700 border-slate-300'}">${escapeHtml(p.nivel)}</span>
+                <span>DNI: <strong class="text-slate-700">${escapeHtml(p.dni)}</strong></span>
+                ${infoPago.tieneInfo ? '<span class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1 rounded font-semibold" title="Con datos de pago">💳</span>' : ''}
+              </div>
+              <span>${docsCargados}/${docsList.length} docs</span>
+            </div>
+            <div class="text-[11px] text-blue-800 font-medium truncate" title="${escapeHtml(p.materiasRaw)}">
+              ${escapeHtml(p.materiasRaw)}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function seleccionarPostulante(id) {
+      seleccionadoId = id;
+      estadoSeleccionadoLocal = null;
+      renderLista();
+      renderDetalle();
+      if (window.innerWidth < 1024) cambiarVistaMovil('ficha');
+    }
+
+    function navegarPostulante(delta) {
+      if (filtrados.length === 0) return;
+      const idx = filtrados.findIndex(p => p.id === seleccionadoId);
+      const nuevoIdx = (idx + delta + filtrados.length) % filtrados.length;
+      seleccionadoId = filtrados[nuevoIdx].id;
+      estadoSeleccionadoLocal = null;
+      renderLista();
+      renderDetalle();
+    }
+
+    function setEstadoLocal(nuevoEstado) {
+      const borradorObs = document.getElementById('inp-obs') ? document.getElementById('inp-obs').value : '';
+      estadoSeleccionadoLocal = nuevoEstado;
+      renderDetalle(borradorObs);
+    }
+
+    async function guardarEnPlanilla(id) {
+      const p = postulantes.find(item => item.id === id);
+      if (!p) return;
+
+      const nuevaObs = document.getElementById('inp-obs').value;
+      const estadoAEnviar = estadoSeleccionadoLocal || p.evaluacion.estado || 'Pendiente';
+
+      const btn = document.getElementById('btn-guardar-eval');
+      btn.disabled = true;
+      btn.textContent = 'Guardando dictamen en Google Sheets...';
+
+      try {
+        const resp = await fetchConTimeout(API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'guardar',
+            sheetId: p.sheetId,
+            rowNumber: p.rowNumber,
+            evalData: { estado: estadoAEnviar, obs: nuevaObs },
+            auth: getAuthPayload()
+          })
+        }, 35000);
+        const json = await resp.json();
+        if (!json.ok) throw new Error(json.error || 'Error al guardar');
+
+        p.evaluacion.estado = json.estadoFinal || estadoAEnviar;
+        p.evaluacion.obs = json.obsActualizada || p.evaluacion.obs;
+        estadoSeleccionadoLocal = null;
+
+        renderDetalle('');
+        if (!MODO_INDIVIDUAL) {
+          const baseNivel = (!MODO_MATERIA && filtroNivelActivo)
+            ? postulantes.filter(item => item.nivel === filtroNivelActivo)
+            : postulantes;
+          actualizarEstadisticas(baseNivel);
+          renderLista();
+        }
+
+        const btnNuevo = document.getElementById('btn-guardar-eval');
+        if (btnNuevo) {
+          btnNuevo.textContent = `✓ Dictamen guardado (${p.evaluacion.estado})`;
+          btnNuevo.className = 'w-full py-2.5 rounded font-bold text-xs bg-emerald-600 text-white transition';
+          setTimeout(() => {
+            if (document.getElementById('btn-guardar-eval')) {
+              btnNuevo.textContent = 'Guardar Mi Dictamen en Planilla';
+              btnNuevo.className = 'w-full py-2.5 rounded font-bold text-xs bg-blue-900 hover:bg-blue-800 text-white transition';
+            }
+          }, 2400);
+        }
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Error: ' + err.message;
+        btn.className = 'w-full py-2.5 rounded font-bold text-xs bg-red-600 text-white';
+      }
+    }
+
+    function renderDetalle(borradorObsPreservado) {
+      const p = postulantes.find(item => item.id === seleccionadoId);
+      const cont = document.getElementById('detalle-postulante');
+      const posIdx = filtrados.findIndex(item => item.id === seleccionadoId);
+
+      document.getElementById('indicador-posicion').textContent =
+        p ? `${posIdx + 1}/${filtrados.length}` : '-';
+
+      if (!p) {
+        cont.innerHTML = '<div class="p-6 text-center text-xs text-slate-400">No hay registros disponibles en este llamado.</div>';
+        renderVisor(null);
+        return;
+      }
+
+      const ev = p.evaluacion;
+      const estadoBotones = estadoSeleccionadoLocal || ev.estado || 'Pendiente';
+      const docsList = obtenerDocsVisibles(p);
+      const docsCargados = docsList.filter(d => d.fileId).length;
+      const mobDocs = document.getElementById('mob-cnt-docs');
+      if (mobDocs) mobDocs.textContent = `${docsCargados}/${docsList.length}`;
+
+      const tagsMaterias = p.materias.map(m => {
+        const esAsignada = MODO_MATERIA && m === PARAM_M;
+        return `<span class="inline-block text-xs font-medium px-2 py-1 rounded-md border ${
+          esAsignada
+            ? 'bg-amber-100 text-amber-950 border-amber-400 font-bold'
+            : 'bg-blue-100 text-blue-950 border-blue-200'
+        }">${escapeHtml(m)}</span>`;
+      }).join('');
+
+      const esAdmin = !MODO_INDIVIDUAL && !MODO_MATERIA;
+      let bloquePagoHtml = '';
+      if (esAdmin) {
+        const infoPago = obtenerDatosPago(p);
+        const btnComprobante = infoPago.comprobanteId
+          ? `<button type="button" onclick="verComprobanteEnVisor()"
+               class="w-full py-2 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-2xs">
+               <span>🧾 Ver comprobante de pago en visor</span>
+             </button>`
+          : `<p class="text-[11px] text-slate-400 italic">Comprobante de pago no adjuntado en la planilla.</p>`;
+
+        bloquePagoHtml = `
+          <div class="bg-emerald-50/70 rounded-lg p-3 border border-emerald-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-900">💳 Pago</h3>
+              <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded border border-emerald-200 text-emerald-800">
+                Planilla ${escapeHtml(p.nivel)}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div class="bg-white rounded-md p-2 border border-emerald-200/80">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">N° de comprobante</span>
+                <span class="font-bold ${infoPago.nroComprobante ? 'text-slate-900' : 'text-slate-400 font-normal'}">
+                  ${infoPago.nroComprobante ? escapeHtml(infoPago.nroComprobante) : 'No informado'}
+                </span>
+              </div>
+              <div class="bg-white rounded-md p-2 border border-emerald-200/80">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Monto</span>
+                <span class="font-bold ${infoPago.monto ? 'text-emerald-800' : 'text-slate-400 font-normal'}">
+                  ${infoPago.monto ? escapeHtml(infoPago.monto) : 'No informado'}
+                </span>
+              </div>
+              <div class="bg-white rounded-md p-2 border border-emerald-200/80">
+                <span class="text-[10px] font-bold uppercase text-slate-400 block">Fecha de pago</span>
+                <span class="font-bold ${infoPago.fechaPago ? 'text-slate-900' : 'text-slate-400 font-normal'}">
+                  ${infoPago.fechaPago ? escapeHtml(infoPago.fechaPago) : 'No informada'}
+                </span>
+              </div>
+            </div>
+            ${btnComprobante}
+          </div>
+        `;
+      }
+
+      const htmlTelefono = construirHtmlTelefono(p.telefono, p.nombre);
+      const htmlCorreo = construirHtmlCorreo(p.email, p.nombre);
+      const htmlHistorial = renderHistorialObservaciones(ev.obs);
+      const evaluadorActualTxt = (MODO_INDIVIDUAL || MODO_MATERIA)
+        ? (PARAM_JN || 'Jurado Evaluador')
+        : 'Coordinación / Concursos';
+
+      cont.innerHTML = `
+        <div class="border-b border-slate-200 pb-3 flex items-start gap-3">
+          ${obtenerHtmlAvatarDocente(p)}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${NIVEL_BADGE[p.nivel] || 'bg-slate-100 text-slate-700 border-slate-300'}">
+                ${escapeHtml(p.nivel)} · #${p.ordenNivel}
+              </span>
+              <span class="text-[11px] text-slate-400">Inscripto: ${escapeHtml(p.timestamp)}</span>
+            </div>
+            <h2 class="text-base md:text-lg font-extrabold text-slate-900 leading-tight mt-1.5">${escapeHtml(p.nombre)}</h2>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/80 rounded-lg p-3 border border-amber-200 space-y-1">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-900">Título Habilitante Declarado</h3>
+          <p class="text-xs font-bold text-slate-900 leading-relaxed">${escapeHtml(p.titulo)}</p>
+        </div>
+
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Materias / Cargos Inscriptos</h3>
+            <span class="text-[11px] font-semibold bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-700">
+              ${p.cantEsCalculada ? 'Cant. calculada' : 'Cant. declarada'}: ${escapeHtml(p.cantAsignaturas || p.materias.length)}
+            </span>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            ${tagsMaterias}
+          </div>
+        </div>
+
+        ${bloquePagoHtml}
+
+        <button onclick="cambiarVistaMovil('visor')"
+          class="lg:hidden w-full py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center justify-between shadow-sm">
+          <span>📄 Ver documentación probatoria adjunta</span>
+          <span class="bg-emerald-500 text-slate-950 px-2 py-0.5 rounded-full text-[11px]">${docsCargados}/${docsList.length} archivos →</span>
+        </button>
+
+        <div class="bg-slate-50 rounded-lg p-3 border border-slate-200 space-y-2">
+          <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Datos Personales del Docente</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div><span class="text-slate-400 block text-[11px]">D.N.I.</span><span class="font-bold">${escapeHtml(p.dni)}</span></div>
+            <div><span class="text-slate-400 block text-[11px]">Edad</span><span class="font-semibold">${p.edad ? escapeHtml(p.edad) + ' años' : '<span class="text-slate-400 font-normal">No informada</span>'}</span></div>
+            <div class="sm:col-span-2"><span class="text-slate-400 block text-[11px]">Domicilio</span><span class="font-medium">${p.domicilio ? escapeHtml(p.domicilio) : '<span class="text-slate-400 font-normal">No informado</span>'}</span></div>
+            <div class="sm:col-span-2">
+              <span class="text-slate-400 block text-[11px]">Teléfono</span>
+              ${htmlTelefono}
+            </div>
+            <div class="sm:col-span-2 min-w-0">
+              <span class="text-slate-400 block text-[11px]">Correo</span>
+              ${htmlCorreo}
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-blue-50/70 rounded-lg p-3 border border-blue-200 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="text-[11px] font-bold uppercase tracking-wider text-blue-900">Evaluación del Tribunal</h3>
+            <span class="text-[10px] font-semibold bg-white px-2 py-0.5 rounded border border-blue-200 text-blue-900">
+              Estado actual: <strong>${escapeHtml(ev.estado)}</strong>
+            </span>
+          </div>
+
+          <div class="space-y-1.5">
+            <span class="text-[11px] font-bold text-slate-600 block">Historial de dictámenes registrados</span>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+              ${htmlHistorial}
+            </div>
+          </div>
+
+          <div class="border-t border-blue-200/80 pt-2.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-blue-950">Nuevo dictamen (${escapeHtml(evaluadorActualTxt)})</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <button onclick="setEstadoLocal('Pendiente')"
+                class="py-2 rounded font-semibold border transition ${estadoBotones === 'Pendiente' ? 'bg-slate-700 text-white border-slate-700' : 'bg-white text-slate-600 border-slate-300'}">
+                Pendiente
+              </button>
+              <button onclick="setEstadoLocal('Evaluado')"
+                class="py-2 rounded font-semibold border transition ${estadoBotones === 'Evaluado' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-slate-300'}">
+                ✓ Evaluado
+              </button>
+              <button onclick="setEstadoLocal('Observado')"
+                class="py-2 rounded font-semibold border transition ${estadoBotones === 'Observado' ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-amber-700 border-slate-300'}">
+                ! Observado
+              </button>
+            </div>
+
+            <div>
+              <label class="text-[11px] text-slate-600 block mb-1">Agregar observación / fundamento (se suma sin borrar las anteriores)</label>
+              <textarea id="inp-obs" rows="2" placeholder="Ej: Título habilitante verificado..."
+                class="w-full px-2.5 py-2 border border-slate-300 rounded bg-white text-xs focus:outline-none focus:ring-2 focus:ring-blue-600">${escapeHtml(borradorObsPreservado || '')}</textarea>
+            </div>
+
+            <button id="btn-guardar-eval" onclick="guardarEnPlanilla(${p.id})"
+              class="w-full py-2.5 rounded font-bold text-xs bg-blue-900 hover:bg-blue-800 text-white transition">
+              Guardar Mi Dictamen en Planilla
+            </button>
+          </div>
+        </div>
+      `;
+
+      renderVisor(p);
+    }
+
+    function renderVisor(p) {
+      const tabsCont = document.getElementById('tabs-documentos');
+      const iframe = document.getElementById('iframe-visor');
+      const msg = document.getElementById('visor-mensaje');
+      const extBtn = document.getElementById('btn-abrir-externo');
+
+      const docsList = obtenerDocsVisibles(p);
+      if (!p || docsList.length === 0) {
+        tabsCont.innerHTML = '';
+        iframe.classList.add('hidden');
+        iframe.src = 'about:blank';
+        msg.classList.remove('hidden');
+        extBtn.href = '#';
+        return;
+      }
+
+      let docSeleccionado = docsList.find(d => d.key === docActivoKey && d.fileId);
+      if (!docSeleccionado) {
+        docSeleccionado = docsList.find(d => d.fileId) || docsList[0];
+        docActivoKey = docSeleccionado.key;
+      }
+
+      tabsCont.innerHTML = docsList.map(doc => {
+        if (!doc.fileId) {
+          return `<span class="text-[11px] px-2.5 py-1.5 rounded-t bg-slate-800/50 text-slate-500 cursor-not-allowed">${escapeHtml(doc.label)}</span>`;
+        }
+        const activo = docActivoKey === doc.key;
+        return `
+          <button onclick="cambiarDocumento('${escapeHtml(doc.key)}')"
+            class="text-[11px] px-2.5 py-1.5 rounded-t font-medium transition flex items-center gap-1.5 ${
+              activo ? 'bg-white text-slate-900 font-bold shadow' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            ${escapeHtml(doc.label)}
+          </button>
+        `;
+      }).join('');
+
+      const activeId = docSeleccionado ? docSeleccionado.fileId : '';
+      if (activeId) {
+        iframe.classList.remove('hidden');
+        msg.classList.add('hidden');
+        const previewUrl = `https://drive.google.com/file/d/${activeId}/preview`;
+        if (iframe.src !== previewUrl) iframe.src = previewUrl;
+        extBtn.href = `https://drive.google.com/file/d/${activeId}/view`;
+      } else {
+        iframe.classList.add('hidden');
+        iframe.src = 'about:blank';
+        msg.classList.remove('hidden');
+        extBtn.href = '#';
+      }
+    }
+
+    function cambiarDocumento(key) {
+      docActivoKey = key;
+      const p = postulantes.find(item => item.id === seleccionadoId);
+      if (p) renderVisor(p);
+    }
+
+    function toggleFullscreenVisor() {
+      const panel = document.getElementById('panel-visor');
+      const btn = document.getElementById('btn-fullscreen-visor');
+      const esFullscreen = panel.classList.toggle('visor-fullscreen');
+
+      if (btn) {
+        if (esFullscreen) {
+          btn.innerHTML = '✕ Reducir';
+          btn.className = 'text-[11px] bg-amber-500 hover:bg-amber-400 text-blue-950 px-2.5 py-1 rounded font-extrabold transition shadow-sm';
+        } else {
+          btn.innerHTML = '⛶ Ampliar';
+          btn.className = 'text-[11px] bg-blue-700 hover:bg-blue-600 text-white px-2.5 py-1 rounded font-semibold transition';
+        }
+      }
+    }
+
+    document.getElementById('filtro-texto').addEventListener('input', aplicarFiltros);
+
+    document.getElementById('buscador-materia').addEventListener('input', function() {
+      const q = normalizarBusqueda(this.value);
+      const select = document.getElementById('filtro-materia');
+      if (!q) {
+        if (select) select.value = '';
+        desplegableMateriasAbierto = false;
+        renderDesplegableMaterias();
+        aplicarFiltros();
+        return;
+      }
+      const exacta = materiasDisponiblesActuales.find(m => normalizarBusqueda(m.nombre) === q);
+      if (select) {
+        select.value = exacta ? exacta.nombre : '';
+      }
+      desplegableMateriasAbierto = true;
+      renderDesplegableMaterias();
+      aplicarFiltros();
+    });
+
+    document.getElementById('buscador-materia').addEventListener('focus', function() {
+      if (materiasDisponiblesActuales.length > 0) {
+        desplegableMateriasAbierto = true;
+        renderDesplegableMaterias();
+      }
+    });
+
+    document.getElementById('filtro-materia').addEventListener('change', function() {
+      const inpBusq = document.getElementById('buscador-materia');
+      if (inpBusq) inpBusq.value = this.value || '';
+      desplegableMateriasAbierto = false;
+      renderDesplegableMaterias();
+      aplicarFiltros();
+    });
+
+    document.addEventListener('click', function(e) {
+      const bloqueMat = document.getElementById('bloque-filtro-materia');
+      if (bloqueMat && !bloqueMat.contains(e.target) && desplegableMateriasAbierto) {
+        desplegableMateriasAbierto = false;
+        renderDesplegableMaterias();
+      }
+    });
+
+    document.querySelectorAll('.btn-filtro-estado').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filtroEstadoActivo = btn.dataset.estado;
+        document.querySelectorAll('.btn-filtro-estado').forEach(b => {
+          b.className = 'btn-filtro-estado flex-1 text-[11px] py-1.5 rounded font-medium bg-slate-200 text-slate-700';
+        });
+        btn.className = 'btn-filtro-estado flex-1 text-[11px] py-1.5 rounded font-medium bg-blue-900 text-white';
+        aplicarFiltros();
+      });
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', inicializar);
+    } else {
+      inicializar();
+    }
+  </script>
+</body>
+</html>
