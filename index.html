@@ -6,6 +6,9 @@
   <title>Evaluación Docente - Escuela Sarmiento (UNT)</title>
   <link rel="icon" href="data:," />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -67,6 +70,10 @@
               <button onclick="abrirModalAsignacion('materia')" title="Asignar y enviar enlaces a jurados"
                 class="bg-white hover:bg-blue-100 text-blue-950 font-extrabold text-[11px] md:text-xs px-2 py-0.5 rounded transition shrink-0">
                 🔗 Enlaces
+              </button>
+              <button onclick="abrirModalEstadisticas()" title="Abrir módulo de Estadísticas e Informes (PDF / Excel / CSV)"
+                class="bg-amber-300 hover:bg-amber-200 text-blue-950 font-extrabold text-[11px] md:text-xs px-2.5 py-0.5 rounded transition shrink-0 shadow-2xs">
+                📊 Estadísticas
               </button>
             </div>
           </div>
@@ -157,6 +164,157 @@
         class="w-full py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-lg transition shadow-sm">
         Ingresar al Llamado Seleccionado
       </button>
+    </div>
+  </div>
+
+  <!-- MODAL DE ESTADÍSTICAS E INFORMES -->
+  <div id="modal-estadisticas" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex flex-col">
+    <div class="bg-blue-950 text-white px-4 py-3 border-b border-blue-800 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-md">
+      <div class="flex items-center gap-2.5">
+        <span class="bg-amber-400 text-blue-950 font-extrabold px-2 py-0.5 rounded text-xs">📊 ESTADÍSTICAS</span>
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold leading-tight">Estadísticas e Informes de Inscripción Docente</h2>
+          <p id="est-subtitulo-llamado" class="text-[11px] text-blue-200">Convocatoria Activa</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button type="button" onclick="exportarEstadisticasPDF()"
+          class="bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5">
+          <span>📑 Exportar PDF</span>
+        </button>
+        <button type="button" onclick="exportarEstadisticasExcel()"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5">
+          <span>📥 Exportar Excel (.xlsx)</span>
+        </button>
+        <button type="button" onclick="exportarEstadisticasCSV()"
+          class="bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5">
+          <span>📄 Exportar CSV</span>
+        </button>
+        <button type="button" onclick="cerrarModalEstadisticas()"
+          class="bg-white/10 hover:bg-white/20 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg border border-white/20 transition ml-1">
+          ✕ Cerrar
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto bg-slate-100 p-3 md:p-5 space-y-4">
+      <div class="max-w-7xl mx-auto space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Docentes Únicos (DNI)</span>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="est-kpi-docentes" class="text-2xl font-extrabold text-blue-950">0</span>
+              <span id="est-kpi-promedio" class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">0 mat/doc</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Total Inscripciones</span>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="est-kpi-inscripciones" class="text-2xl font-extrabold text-slate-900">0</span>
+              <span id="est-kpi-niveles" class="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">0 niveles</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Materias / Cargos Activos</span>
+            <div class="flex items-baseline justify-between mt-1">
+              <span id="est-kpi-materias" class="text-2xl font-extrabold text-indigo-900">0</span>
+              <span class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">Con inscriptos</span>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Avance de Evaluación</span>
+            <div class="flex items-center gap-2 mt-1.5 text-xs font-bold">
+              <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Eval: <span id="est-kpi-eval">0</span></span>
+              <span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Obs: <span id="est-kpi-obs">0</span></span>
+              <span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Pend: <span id="est-kpi-pend">0</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Nivel Educativo</label>
+              <select id="est-filtro-nivel" onchange="onCambioNivelEstadisticas()"
+                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="">Todos los niveles</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Materia / Cargo</label>
+              <select id="est-filtro-materia" onchange="actualizarPanelEstadisticas()"
+                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="">Todas las materias / cargos</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Estado Dictamen</label>
+              <select id="est-filtro-estado" onchange="actualizarPanelEstadisticas()"
+                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="">Todos los estados</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="Evaluado">Evaluado</option>
+                <option value="Observado">Observado</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Mín. Materias / Docente</label>
+              <select id="est-filtro-min-doc" onchange="actualizarPanelEstadisticas()"
+                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="1">1 o más materias</option>
+                <option value="2">2 o más materias</option>
+                <option value="3">3 o más materias</option>
+                <option value="5">5 o más materias</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Mín. Inscriptos / Materia</label>
+              <select id="est-filtro-min-mat" onchange="actualizarPanelEstadisticas()"
+                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-600">
+                <option value="1">1 o más docentes</option>
+                <option value="2">2 o más docentes</option>
+                <option value="3">3 o más docentes</option>
+                <option value="5">5 o más docentes</option>
+                <option value="10">10 o más docentes</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">Buscar Docente / DNI</label>
+              <div class="flex gap-1">
+                <input type="text" id="est-filtro-texto" oninput="actualizarPanelEstadisticas()"
+                  placeholder="Apellido, DNI, título..."
+                  class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-600" />
+                <button type="button" onclick="resetearFiltrosEstadisticas()" title="Limpiar todos los filtros"
+                  class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg border border-slate-300 shrink-0">
+                  ↺
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div class="inline-flex bg-slate-100 p-1 rounded-lg border border-slate-200 gap-1 text-xs">
+              <button type="button" id="est-tab-nivel" onclick="cambiarVistaEstadisticas('nivel')"
+                class="px-3 py-1.5 rounded-md font-bold bg-blue-900 text-white shadow-2xs transition">
+                📚 Por Nivel y Materia / Cargo (A-Z)
+              </button>
+              <button type="button" id="est-tab-docente" onclick="cambiarVistaEstadisticas('docente')"
+                class="px-3 py-1.5 rounded-md font-semibold text-slate-600 hover:bg-white transition">
+                👨‍🏫 Consolidado por Docente (DNI)
+              </button>
+            </div>
+            <div id="est-controles-acordeon" class="flex items-center gap-2 text-xs">
+              <button type="button" onclick="expandirContraerTodoEstadisticas(true)"
+                class="text-blue-800 hover:underline font-bold">+ Expandir todas las materias</button>
+              <span class="text-slate-300">|</span>
+              <button type="button" onclick="expandirContraerTodoEstadisticas(false)"
+                class="text-slate-600 hover:underline font-semibold">− Contraer todas</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="est-contenedor-resultados" class="space-y-4"></div>
+      </div>
     </div>
   </div>
 
@@ -564,6 +722,11 @@
     let materiasDisponiblesActuales = [];
     let desplegableMateriasAbierto = false;
     let inicializacionEnCurso = false;
+
+    let vistaEstadisticasActiva = 'nivel';
+    let datosEstadisticasCalculados = null;
+    let gruposMateriasExpandidos = new Set();
+    let gruposInicializados = false;
 
     function escapeHtml(str) {
       return String(str || '')
@@ -1565,7 +1728,6 @@
           return;
         }
 
-        // Si no hay clave guardada, mostrar login de inmediato para no quedar en "Iniciando sistema..."
         if (!claveCoordActual) {
           mostrarPantallaLoginInmediata('Seleccione o cree un apartado de inscripción');
         }
@@ -1577,7 +1739,6 @@
           }
         }, 3500);
 
-        // Salvavidas: nunca dejar la pantalla de carga colgada más de 12 segundos al arrancar
         const salvavidasCarga = setTimeout(() => {
           const cargaEl = document.getElementById('pantalla-carga');
           if (cargaEl && !cargaEl.classList.contains('hidden')) {
@@ -2391,6 +2552,640 @@
           btn.className = 'text-[11px] bg-blue-700 hover:bg-blue-600 text-white px-2.5 py-1 rounded font-semibold transition';
         }
       }
+    }
+
+    // =========================================================================
+    // MÓDULO DE ESTADÍSTICAS E INFORMES (PDF / EXCEL / CSV)
+    // =========================================================================
+
+    function abrirModalEstadisticas() {
+      const perInfo = periodosDisponibles.find(p => p.id === periodoSeleccionado);
+      const nombrePeriodo = perInfo ? perInfo.nombre : `Convocatoria ${periodoSeleccionado}`;
+      document.getElementById('est-subtitulo-llamado').textContent = `${nombrePeriodo} · ${postulantes.length} inscripciones sincronizadas`;
+      gruposInicializados = false;
+      poblarFiltrosEstadisticas();
+      actualizarPanelEstadisticas();
+      document.getElementById('modal-estadisticas').classList.remove('hidden');
+    }
+
+    function cerrarModalEstadisticas() {
+      document.getElementById('modal-estadisticas').classList.add('hidden');
+    }
+
+    function poblarFiltrosEstadisticas() {
+      const selNivel = document.getElementById('est-filtro-nivel');
+      const nivPrevio = selNivel.value;
+      const niveles = [];
+      postulantes.forEach(p => { if (p.nivel && !niveles.includes(p.nivel)) niveles.push(p.nivel); });
+      selNivel.innerHTML = '<option value="">Todos los niveles</option>' +
+        niveles.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (niveles.includes(nivPrevio)) selNivel.value = nivPrevio;
+      poblarMateriasEstadisticas();
+    }
+
+    function poblarMateriasEstadisticas() {
+      const niv = document.getElementById('est-filtro-nivel').value;
+      const selMat = document.getElementById('est-filtro-materia');
+      const matPrevia = selMat.value;
+      const base = niv ? postulantes.filter(p => p.nivel === niv) : postulantes;
+      const setMats = new Set();
+      base.forEach(p => (p.materias || []).forEach(m => { if (m) setMats.add(m); }));
+      const matsOrdenadas = Array.from(setMats).sort((a, b) => a.localeCompare(b, 'es'));
+      selMat.innerHTML = '<option value="">Todas las materias / cargos</option>' +
+        matsOrdenadas.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      if (matsOrdenadas.includes(matPrevia)) selMat.value = matPrevia;
+    }
+
+    function onCambioNivelEstadisticas() {
+      poblarMateriasEstadisticas();
+      actualizarPanelEstadisticas();
+    }
+
+    function resetearFiltrosEstadisticas() {
+      document.getElementById('est-filtro-nivel').value = '';
+      poblarMateriasEstadisticas();
+      document.getElementById('est-filtro-materia').value = '';
+      document.getElementById('est-filtro-estado').value = '';
+      document.getElementById('est-filtro-min-doc').value = '1';
+      document.getElementById('est-filtro-min-mat').value = '1';
+      document.getElementById('est-filtro-texto').value = '';
+      actualizarPanelEstadisticas();
+    }
+
+    function cambiarVistaEstadisticas(vista) {
+      vistaEstadisticasActiva = vista;
+      const btnNivel = document.getElementById('est-tab-nivel');
+      const btnDoc = document.getElementById('est-tab-docente');
+      const ctrlAcordeon = document.getElementById('est-controles-acordeon');
+
+      if (vista === 'nivel') {
+        btnNivel.className = 'px-3 py-1.5 rounded-md font-bold bg-blue-900 text-white shadow-2xs transition';
+        btnDoc.className = 'px-3 py-1.5 rounded-md font-semibold text-slate-600 hover:bg-white transition';
+        ctrlAcordeon.classList.remove('hidden');
+        ctrlAcordeon.classList.add('flex');
+      } else {
+        btnDoc.className = 'px-3 py-1.5 rounded-md font-bold bg-blue-900 text-white shadow-2xs transition';
+        btnNivel.className = 'px-3 py-1.5 rounded-md font-semibold text-slate-600 hover:bg-white transition';
+        ctrlAcordeon.classList.add('hidden');
+        ctrlAcordeon.classList.remove('flex');
+      }
+      renderVistaEstadisticas();
+    }
+
+    function expandirContraerTodoEstadisticas(expandir) {
+      if (!datosEstadisticasCalculados) return;
+      if (expandir) {
+        datosEstadisticasCalculados.nivelesOrdenados.forEach(n =>
+          n.materias.forEach(m => gruposMateriasExpandidos.add(`${n.nivel}||${m.materia}`))
+        );
+      } else {
+        gruposMateriasExpandidos.clear();
+      }
+      renderVistaEstadisticas();
+    }
+
+    function toggleGrupoMateriaEstadisticas(claveGrupo) {
+      if (gruposMateriasExpandidos.has(claveGrupo)) {
+        gruposMateriasExpandidos.delete(claveGrupo);
+      } else {
+        gruposMateriasExpandidos.add(claveGrupo);
+      }
+      renderVistaEstadisticas();
+    }
+
+    function irALegajoDesdeEstadisticas(postulanteId) {
+      cerrarModalEstadisticas();
+      filtroNivelActivo = '';
+      filtroEstadoActivo = '';
+      document.getElementById('filtro-texto').value = '';
+      const selMat = document.getElementById('filtro-materia');
+      const busqMat = document.getElementById('buscador-materia');
+      if (selMat) selMat.value = '';
+      if (busqMat) busqMat.value = '';
+      document.querySelectorAll('.btn-filtro-estado').forEach(b => {
+        b.className = b.dataset.estado === ''
+          ? 'btn-filtro-estado flex-1 text-[11px] py-1.5 rounded font-medium bg-blue-900 text-white'
+          : 'btn-filtro-estado flex-1 text-[11px] py-1.5 rounded font-medium bg-slate-200 text-slate-700';
+      });
+      renderTabsNivelDinamicos();
+      poblarMaterias();
+      seleccionadoId = postulanteId;
+      estadoSeleccionadoLocal = null;
+      aplicarFiltros();
+      if (window.innerWidth < 1024) cambiarVistaMovil('ficha');
+    }
+
+    function calcularDatosEstadisticas() {
+      const fNivel = document.getElementById('est-filtro-nivel').value;
+      const fMateria = document.getElementById('est-filtro-materia').value;
+      const fEstado = document.getElementById('est-filtro-estado').value;
+      const minDoc = parseInt(document.getElementById('est-filtro-min-doc').value, 10) || 1;
+      const minMat = parseInt(document.getElementById('est-filtro-min-mat').value, 10) || 1;
+      const q = normalizarBusqueda(document.getElementById('est-filtro-texto').value);
+
+      const docentesMap = new Map();
+      const registrosBase = [];
+
+      postulantes.forEach(p => {
+        if (fNivel && p.nivel !== fNivel) return;
+        const est = (p.evaluacion && p.evaluacion.estado) ? p.evaluacion.estado : 'Pendiente';
+        if (fEstado && est !== fEstado) return;
+        const matchTexto = !q ||
+          normalizarBusqueda(p.nombre).includes(q) ||
+          normalizarBusqueda(p.dni).includes(q) ||
+          normalizarBusqueda(p.titulo).includes(q) ||
+          normalizarBusqueda(p.materiasRaw).includes(q);
+        if (!matchTexto) return;
+
+        const mats = Array.isArray(p.materias) ? p.materias.filter(Boolean) : [];
+        const matsFiltradas = fMateria ? mats.filter(m => m === fMateria) : mats;
+        if (fMateria && matsFiltradas.length === 0) return;
+
+        registrosBase.push({ p, est, matsFiltradas });
+
+        const dniKey = String(p.dni || `SIN_DNI_${p.id}`).trim();
+        if (!docentesMap.has(dniKey)) {
+          docentesMap.set(dniKey, {
+            dni: p.dni || 'Sin DNI',
+            nombre: p.nombre || 'Sin Nombre',
+            email: p.email || '',
+            telefono: p.telefono || '',
+            titulo: p.titulo || '',
+            niveles: new Set(),
+            materiasSet: new Set(),
+            inscripciones: []
+          });
+        }
+        const docObj = docentesMap.get(dniKey);
+        if (p.nivel) docObj.niveles.add(p.nivel);
+        matsFiltradas.forEach(m => {
+          docObj.materiasSet.add(`${p.nivel}||${m}`);
+          docObj.inscripciones.push({ postulanteId: p.id, nivel: p.nivel, materia: m, estado: est });
+        });
+      });
+
+      const docentesValidados = Array.from(docentesMap.values())
+        .filter(d => d.materiasSet.size >= minDoc)
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+      const dnisPermitidos = new Set(docentesValidados.map(d => String(d.dni || '').trim()));
+      const nivelesMap = new Map();
+
+      registrosBase.forEach(({ p, est, matsFiltradas }) => {
+        const dniKey = String(p.dni || `SIN_DNI_${p.id}`).trim();
+        if (!dnisPermitidos.has(dniKey)) return;
+        const niv = p.nivel || 'General';
+        if (!nivelesMap.has(niv)) nivelesMap.set(niv, new Map());
+        const matMap = nivelesMap.get(niv);
+        matsFiltradas.forEach(mat => {
+          if (!matMap.has(mat)) matMap.set(mat, []);
+          matMap.get(mat).push({
+            postulanteId: p.id,
+            ordenNivel: p.ordenNivel,
+            nombre: p.nombre,
+            dni: p.dni,
+            titulo: p.titulo,
+            telefono: p.telefono,
+            email: p.email,
+            estado: est
+          });
+        });
+      });
+
+      const ordenNiveles = ['Primario', 'Secundario', 'Superior', 'General'];
+      const nivelesOrdenados = [];
+      let totalMateriasActivas = 0;
+      let totalInscripcionesActivas = 0;
+
+      Array.from(nivelesMap.keys()).sort((a, b) => {
+        const ia = ordenNiveles.indexOf(a), ib = ordenNiveles.indexOf(b);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.localeCompare(b, 'es');
+      }).forEach(niv => {
+        const matMap = nivelesMap.get(niv);
+        const materiasArr = [];
+        Array.from(matMap.keys()).sort((a, b) => a.localeCompare(b, 'es')).forEach(mat => {
+          const listaDocentes = matMap.get(mat).sort((a, b) => a.nombre.localeCompare(b, 'es'));
+          if (listaDocentes.length >= minMat) {
+            materiasArr.push({ materia: mat, docentes: listaDocentes, cantidad: listaDocentes.length });
+            totalMateriasActivas++;
+            totalInscripcionesActivas += listaDocentes.length;
+          }
+        });
+        if (materiasArr.length > 0) {
+          nivelesOrdenados.push({
+            nivel: niv,
+            materias: materiasArr,
+            totalInscripciones: materiasArr.reduce((acc, item) => acc + item.cantidad, 0)
+          });
+        }
+      });
+
+      const materiasPermitidasSet = new Set();
+      nivelesOrdenados.forEach(n => n.materias.forEach(m => materiasPermitidasSet.add(`${n.nivel}||${m.materia}`)));
+
+      const docentesConsolidados = docentesValidados.map(d => {
+        const inscFiltradas = d.inscripciones.filter(i => materiasPermitidasSet.has(`${i.nivel}||${i.materia}`));
+        return Object.assign({}, d, { inscripcionesFiltradas: inscFiltradas, cantidadTotal: inscFiltradas.length });
+      }).filter(d => d.cantidadTotal >= minDoc);
+
+      let evalCnt = 0, obsCnt = 0, pendCnt = 0;
+      nivelesOrdenados.forEach(n => n.materias.forEach(m => m.docentes.forEach(d => {
+        if (d.estado === 'Evaluado') evalCnt++;
+        else if (d.estado === 'Observado') obsCnt++;
+        else pendCnt++;
+      })));
+
+      if (!gruposInicializados) {
+        gruposMateriasExpandidos.clear();
+        nivelesOrdenados.forEach(n => n.materias.forEach(m => gruposMateriasExpandidos.add(`${n.nivel}||${m.materia}`)));
+        gruposInicializados = true;
+      }
+
+      return {
+        nivelesOrdenados,
+        docentesConsolidados,
+        kpis: {
+          docentesUnicos: docentesConsolidados.length,
+          totalInscripciones: totalInscripcionesActivas,
+          materiasActivas: totalMateriasActivas,
+          nivelesActivos: nivelesOrdenados.length,
+          promedio: docentesConsolidados.length > 0 ? (totalInscripcionesActivas / docentesConsolidados.length).toFixed(1) : '0.0',
+          evalCnt,
+          obsCnt,
+          pendCnt
+        }
+      };
+    }
+
+    function actualizarPanelEstadisticas() {
+      datosEstadisticasCalculados = calcularDatosEstadisticas();
+      const k = datosEstadisticasCalculados.kpis;
+      document.getElementById('est-kpi-docentes').textContent = k.docentesUnicos;
+      document.getElementById('est-kpi-promedio').textContent = `${k.promedio} mat/doc`;
+      document.getElementById('est-kpi-inscripciones').textContent = k.totalInscripciones;
+      document.getElementById('est-kpi-niveles').textContent = `${k.nivelesActivos} nivel(es)`;
+      document.getElementById('est-kpi-materias').textContent = k.materiasActivas;
+      document.getElementById('est-kpi-eval').textContent = k.evalCnt;
+      document.getElementById('est-kpi-obs').textContent = k.obsCnt;
+      document.getElementById('est-kpi-pend').textContent = k.pendCnt;
+      renderVistaEstadisticas();
+    }
+
+    function renderVistaEstadisticas() {
+      const cont = document.getElementById('est-contenedor-resultados');
+      if (!datosEstadisticasCalculados) return;
+
+      if (vistaEstadisticasActiva === 'nivel') {
+        const niveles = datosEstadisticasCalculados.nivelesOrdenados;
+        if (niveles.length === 0) {
+          cont.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">No hay resultados con los filtros aplicados.</div>';
+          return;
+        }
+        cont.innerHTML = niveles.map(nivObj => {
+          const materiasHtml = nivObj.materias.map(matObj => {
+            const claveGrupo = `${nivObj.nivel}||${matObj.materia}`;
+            const abierto = gruposMateriasExpandidos.has(claveGrupo);
+            const filasDocentes = abierto
+              ? `<div class="overflow-x-auto border-t border-slate-200">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-slate-50 text-[11px] text-slate-500 uppercase border-b border-slate-200">
+                        <th class="py-2 px-3 w-10 text-center">#</th>
+                        <th class="py-2 px-3">Apellido y Nombre (A-Z)</th>
+                        <th class="py-2 px-3">D.N.I.</th>
+                        <th class="py-2 px-3">Título Habilitante</th>
+                        <th class="py-2 px-3">Contacto</th>
+                        <th class="py-2 px-3 text-center">Estado</th>
+                        <th class="py-2 px-3 text-right">Ficha</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${matObj.docentes.map((doc, idx) => {
+                        const badgeEst = doc.estado === 'Evaluado'
+                          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                          : doc.estado === 'Observado'
+                          ? 'bg-amber-100 text-amber-800 border-amber-300'
+                          : 'bg-slate-100 text-slate-600 border-slate-300';
+                        const waNum = normalizarNumeroWhatsApp(doc.telefono);
+                        return `
+                          <tr class="hover:bg-blue-50/40 transition">
+                            <td class="py-2 px-3 text-center font-semibold text-slate-400">${idx + 1}</td>
+                            <td class="py-2 px-3 font-bold text-slate-900">${escapeHtml(doc.nombre)}</td>
+                            <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(doc.dni)}</td>
+                            <td class="py-2 px-3 text-slate-700 max-w-xs truncate" title="${escapeHtml(doc.titulo)}">${escapeHtml(doc.titulo)}</td>
+                            <td class="py-2 px-3">
+                              <div class="flex items-center gap-1.5 flex-wrap">
+                                ${doc.telefono ? `<span class="text-slate-700">${escapeHtml(doc.telefono)}</span>` : '<span class="text-slate-400">-</span>'}
+                                ${waNum ? `<a href="https://wa.me/${encodeURIComponent(waNum)}" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">WA</a>` : ''}
+                              </div>
+                            </td>
+                            <td class="py-2 px-3 text-center">
+                              <span class="text-[10px] px-2 py-0.5 rounded border font-bold ${badgeEst}">${escapeHtml(doc.estado)}</span>
+                            </td>
+                            <td class="py-2 px-3 text-right">
+                              <button type="button" onclick="irALegajoDesdeEstadisticas(${doc.postulanteId})"
+                                class="text-[11px] font-bold text-blue-800 hover:text-blue-950 underline">
+                                Ver legajo →
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>`
+              : '';
+
+            return `
+              <div class="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+                <button type="button" onclick="toggleGrupoMateriaEstadisticas('${escapeHtml(claveGrupo.replace(/'/g, "\\'"))}')"
+                  class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 bg-slate-50/80 hover:bg-blue-50/60 transition text-left">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-extrabold text-blue-950 w-4">${abierto ? '▼' : '▶'}</span>
+                    <span class="text-xs md:text-sm font-extrabold text-slate-900 truncate">${escapeHtml(matObj.materia)}</span>
+                  </div>
+                  <span class="bg-blue-900 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shrink-0">
+                    ${matObj.cantidad} ${matObj.cantidad === 1 ? 'docente' : 'docentes'}
+                  </span>
+                </button>
+                ${filasDocentes}
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 md:p-4 space-y-3 shadow-2xs">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold px-2.5 py-0.5 rounded border ${NIVEL_BADGE[nivObj.nivel] || 'bg-slate-100 text-slate-800 border-slate-300'}">
+                    NIVEL ${escapeHtml(nivObj.nivel).toUpperCase()}
+                  </span>
+                  <span class="text-xs font-bold text-slate-600">
+                    ${nivObj.materias.length} ${nivObj.materias.length === 1 ? 'materia / cargo' : 'materias / cargos'}
+                  </span>
+                </div>
+                <span class="text-xs font-extrabold text-blue-950 bg-amber-300/60 px-2.5 py-0.5 rounded-full">
+                  Total inscripciones: ${nivObj.totalInscripciones}
+                </span>
+              </div>
+              <div class="space-y-2.5">${materiasHtml}</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        const docs = datosEstadisticasCalculados.docentesConsolidados;
+        if (docs.length === 0) {
+          cont.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-400">No hay docentes que coincidan con los filtros seleccionados.</div>';
+          return;
+        }
+        cont.innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-blue-950 text-white text-[11px] uppercase">
+                    <th class="py-2.5 px-3 w-10 text-center">#</th>
+                    <th class="py-2.5 px-3">Apellido y Nombre (A-Z)</th>
+                    <th class="py-2.5 px-3">D.N.I.</th>
+                    <th class="py-2.5 px-3 text-center">Cant. Materias</th>
+                    <th class="py-2.5 px-3">Detalle de Materias / Cargos Inscriptos</th>
+                    <th class="py-2.5 px-3">Contacto</th>
+                    <th class="py-2.5 px-3 text-right">Acción</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${docs.map((d, idx) => {
+                    const primerId = d.inscripcionesFiltradas[0] ? d.inscripcionesFiltradas[0].postulanteId : null;
+                    const tags = d.inscripcionesFiltradas.map(ins => `
+                      <span class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 text-slate-800 text-[11px] px-2 py-0.5 rounded">
+                        <span>${ins.estado === 'Evaluado' ? '🟢' : ins.estado === 'Observado' ? '🟡' : '⚪'}</span>
+                        <strong class="text-blue-900">[${escapeHtml(ins.nivel)}]</strong>
+                        <span>${escapeHtml(ins.materia)}</span>
+                      </span>
+                    `).join('');
+                    return `
+                      <tr class="hover:bg-blue-50/40 transition">
+                        <td class="py-2.5 px-3 text-center font-semibold text-slate-400">${idx + 1}</td>
+                        <td class="py-2.5 px-3 font-extrabold text-slate-900">${escapeHtml(d.nombre)}</td>
+                        <td class="py-2.5 px-3 font-mono text-slate-700">${escapeHtml(d.dni)}</td>
+                        <td class="py-2.5 px-3 text-center">
+                          <span class="inline-block bg-blue-900 text-white font-extrabold text-xs px-2.5 py-0.5 rounded-full">${d.cantidadTotal}</span>
+                        </td>
+                        <td class="py-2.5 px-3"><div class="flex flex-wrap gap-1">${tags}</div></td>
+                        <td class="py-2.5 px-3 text-[11px] text-slate-600">
+                          <div>${escapeHtml(d.telefono || '-')}</div>
+                          <div class="text-slate-400 truncate max-w-[160px]">${escapeHtml(d.email || '')}</div>
+                        </td>
+                        <td class="py-2.5 px-3 text-right">
+                          ${primerId ? `<button type="button" onclick="irALegajoDesdeEstadisticas(${primerId})" class="text-[11px] font-bold text-blue-800 hover:underline">Abrir ficha →</button>` : ''}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function exportarEstadisticasExcel() {
+      if (!datosEstadisticasCalculados || typeof XLSX === 'undefined') {
+        alert('No hay datos procesados o la librería Excel aún está cargando.');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+
+      const hoja1Rows = [];
+      datosEstadisticasCalculados.nivelesOrdenados.forEach(nivObj =>
+        nivObj.materias.forEach(matObj =>
+          matObj.docentes.forEach((doc, idx) => {
+            hoja1Rows.push({
+              'Nivel': nivObj.nivel,
+              'Materia / Cargo': matObj.materia,
+              'Total Inscriptos Materia': matObj.cantidad,
+              'Orden Alfabetico': idx + 1,
+              'Apellido y Nombre': doc.nombre,
+              'DNI': doc.dni,
+              'Titulo Habilitante': doc.titulo,
+              'Telefono': doc.telefono,
+              'Correo Electronico': doc.email,
+              'Estado Evaluacion': doc.estado
+            });
+          })
+        )
+      );
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hoja1Rows), 'Por_Nivel_y_Materia');
+
+      const hoja2Rows = datosEstadisticasCalculados.docentesConsolidados.map((d, idx) => ({
+        'Orden': idx + 1,
+        'Apellido y Nombre': d.nombre,
+        'DNI': d.dni,
+        'Cantidad Materias Inscriptas': d.cantidadTotal,
+        'Materias y Niveles': d.inscripcionesFiltradas.map(i => `[${i.nivel}] ${i.materia} (${i.estado})`).join(' | '),
+        'Titulo Habilitante': d.titulo,
+        'Telefono': d.telefono,
+        'Correo Electronico': d.email
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hoja2Rows), 'Consolidado_Por_Docente');
+
+      const hoja3Rows = [];
+      datosEstadisticasCalculados.nivelesOrdenados.forEach(nivObj =>
+        nivObj.materias.forEach(matObj => {
+          hoja3Rows.push({
+            'Nivel': nivObj.nivel,
+            'Materia / Cargo': matObj.materia,
+            'Cantidad de Docentes Inscriptos': matObj.cantidad,
+            'Evaluados': matObj.docentes.filter(d => d.estado === 'Evaluado').length,
+            'Observados': matObj.docentes.filter(d => d.estado === 'Observado').length,
+            'Pendientes': matObj.docentes.filter(d => d.estado === 'Pendiente').length
+          });
+        })
+      );
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hoja3Rows), 'Resumen_Por_Materia');
+
+      XLSX.writeFile(wb, `Estadisticas_ELVS_${periodoSeleccionado}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function exportarEstadisticasCSV() {
+      if (!datosEstadisticasCalculados) return;
+      const lineas = [
+        ['Nivel', 'Materia / Cargo', 'Cant. Inscriptos Materia', 'Orden', 'Apellido y Nombre', 'DNI', 'Titulo Habilitante', 'Telefono', 'Correo', 'Estado'].join(';')
+      ];
+      datosEstadisticasCalculados.nivelesOrdenados.forEach(nivObj =>
+        nivObj.materias.forEach(matObj =>
+          matObj.docentes.forEach((doc, idx) => {
+            lineas.push(
+              [nivObj.nivel, matObj.materia, matObj.cantidad, idx + 1, doc.nombre, doc.dni, doc.titulo, doc.telefono, doc.email, doc.estado]
+                .map(v => `"${String(v || '').replace(/"/g, '""')}"`)
+                .join(';')
+            );
+          })
+        )
+      );
+      const blob = new Blob(['\uFEFF' + lineas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Estadisticas_ELVS_${periodoSeleccionado}_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportarEstadisticasPDF() {
+      if (!datosEstadisticasCalculados || !window.jspdf) {
+        alert('La librería de generación PDF aún se está cargando.');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const esVistaDocente = vistaEstadisticasActiva === 'docente';
+      const doc = new jsPDF({ orientation: esVistaDocente ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const perInfo = periodosDisponibles.find(p => p.id === periodoSeleccionado);
+      const nombrePeriodo = perInfo ? perInfo.nombre : `Convocatoria ${periodoSeleccionado}`;
+      const fechaEmision = new Date().toLocaleString('es-AR', {
+        day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+
+      doc.setFillColor(23, 37, 84);
+      doc.rect(0, 0, pageWidth, 24, 'F');
+      doc.setFillColor(251, 191, 36);
+      doc.rect(0, 24, pageWidth, 1.5, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('ESCUELA Y LICEO VOCACIONAL SARMIENTO — UNT', 14, 10);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(219, 234, 254);
+      doc.text(
+        `${esVistaDocente ? 'Informe Consolidado de Inscripción por Docente (Orden Alfabético)' : 'Nómina de Docentes Inscriptos por Nivel y Materia / Cargo (Orden Alfabético)'} · ${nombrePeriodo}`,
+        14,
+        16.5
+      );
+      doc.setFontSize(8);
+      doc.text(`Emitido: ${fechaEmision} hs`, pageWidth - 14, 16.5, { align: 'right' });
+
+      if (!esVistaDocente) {
+        const bodyRows = [];
+        datosEstadisticasCalculados.nivelesOrdenados.forEach(nivObj => {
+          bodyRows.push([{
+            content: `NIVEL ${nivObj.nivel.toUpperCase()} — ${nivObj.materias.length} materia(s)/cargo(s) · ${nivObj.totalInscripciones} inscripciones`,
+            colSpan: 5,
+            styles: { fillColor: [23, 37, 84], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 }
+          }]);
+          nivObj.materias.forEach(matObj => {
+            bodyRows.push([{
+              content: `${matObj.materia}  (${matObj.cantidad} ${matObj.cantidad === 1 ? 'docente inscripto' : 'docentes inscriptos'})`,
+              colSpan: 5,
+              styles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: 'bold', fontSize: 8 }
+            }]);
+            matObj.docentes.forEach((d, idx) => bodyRows.push([String(idx + 1), d.nombre, d.dni, d.titulo || '-', d.estado]));
+          });
+        });
+
+        doc.autoTable({
+          startY: 30,
+          head: [['#', 'Apellido y Nombre', 'D.N.I.', 'Título Habilitante', 'Estado']],
+          body: bodyRows,
+          theme: 'grid',
+          styles: { fontSize: 7.5, cellPadding: 2, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+          headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], fontStyle: 'bold' },
+          columnStyles: {
+            0: { cellWidth: 10, halign: 'center' },
+            1: { cellWidth: 54, fontStyle: 'bold' },
+            2: { cellWidth: 22 },
+            3: { cellWidth: 'auto' },
+            4: { cellWidth: 22, halign: 'center' }
+          },
+          margin: { left: 14, right: 14 }
+        });
+      } else {
+        const bodyRows = datosEstadisticasCalculados.docentesConsolidados.map((d, idx) => [
+          String(idx + 1),
+          d.nombre,
+          d.dni,
+          String(d.cantidadTotal),
+          d.inscripcionesFiltradas.map(i => `[${i.nivel}] ${i.materia} (${i.estado})`).join(' · '),
+          d.telefono || d.email || '-'
+        ]);
+
+        doc.autoTable({
+          startY: 30,
+          head: [['#', 'Apellido y Nombre', 'D.N.I.', 'Cant.', 'Materias / Cargos Inscriptos', 'Contacto']],
+          body: bodyRows,
+          theme: 'grid',
+          styles: { fontSize: 7.5, cellPadding: 2, textColor: [30, 41, 59], lineColor: [203, 213, 225], lineWidth: 0.2 },
+          headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], fontStyle: 'bold' },
+          columnStyles: {
+            0: { cellWidth: 10, halign: 'center' },
+            1: { cellWidth: 55, fontStyle: 'bold' },
+            2: { cellWidth: 24 },
+            3: { cellWidth: 14, halign: 'center', fontStyle: 'bold' },
+            4: { cellWidth: 'auto' },
+            5: { cellWidth: 42 }
+          },
+          margin: { left: 14, right: 14 }
+        });
+      }
+
+      const totalPaginas = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= totalPaginas; i++) {
+        doc.setPage(i);
+        const pageHeight = doc.internal.pageSize.getHeight();
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Departamento de Concursos Docente — Escuela y Liceo Vocacional Sarmiento (UNT)', 14, pageHeight - 8);
+        doc.text(`Página ${i} de ${totalPaginas}`, pageWidth - 14, pageHeight - 8, { align: 'right' });
+      }
+
+      doc.save(`Informe_ELVS_${esVistaDocente ? 'Por_Docente' : 'Por_Nivel_y_Materia'}_${periodoSeleccionado}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     document.getElementById('filtro-texto').addEventListener('input', aplicarFiltros);
